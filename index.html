@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="DPL">
 <meta name="theme-color" content="#ff4f00">
 <title>DPL Feldaufnahme</title>
-<meta name="claude:search" content="Feld-App zur Aufnahme leichter Rammsondierungen (DPL) nach DIN EN ISO 22476-2. Pro Schlag tippt man auf einen großen Knopf, in dem ein Countdown den empfohlenen Takt (15–30 Schläge/min) vorgibt, optional mit Taktton; man schließt jeweils 10 cm ab und erhält N10, Schlagfolge, Unterbrechungen, Drehmoment je Meter und ein live gezeichnetes Rammdiagramm. Auf dem Handy übernimmt sie die GPS-Position als UTM-Koordinaten und misst die Neigung des Gestänges über den Lagesensor. Optik eines Messinstruments in Aluminium, Schwarz und Orange, Export als CSV. Auch: Rammsondierungsprotokoll, Schlagzähler, Sondierprotokoll.">
+<meta name="claude:search" content="Feld-App zur Aufnahme leichter Rammsondierungen (DPL) nach DIN EN ISO 22476-2. Pro Schlag tippt man auf einen großen Knopf, in dem ein Countdown den empfohlenen Takt (15–30 Schläge/min) vorgibt, optional mit Taktton; man schließt jeweils 10 cm ab und erhält N10, Schlagfolge, Unterbrechungen, Drehmoment je Meter und ein live gezeichnetes Rammdiagramm. Auf dem Handy übernimmt sie die GPS-Position als UTM-Koordinaten und misst die Neigung des Gestänges über den Lagesensor. Ein geführter Ablauf fordert zu Beginn eine 30-s-GPS-Mittelung auf einem gut erkennbaren Referenzpunkt, misst den Sondierpunkt ein und fragt Fotos am Anfang und Ende ab; Fotos sind auch zwischendurch möglich. Ein Lageplan verortet ein Drohnenbild über Worlddatei oder Passpunkte und markiert alle Sondierpunkte, ersatzweise auf einer provisorischen Online-Karte. Optik eines Messinstruments in Aluminium, Schwarz und Orange, Export als CSV. Auch: Rammsondierungsprotokoll, Schlagzähler, Sondierprotokoll.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -67,6 +67,17 @@ td.w{color:var(--warn);font-weight:700}
 .list button.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 .empty{text-align:center;padding:40px 16px}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.refm{background:#2a7bd4;border:2px solid #fff;transform:rotate(45deg);border-radius:2px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gal figure{margin:0;display:grid;gap:4px}
+.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.gal figcaption{font-size:13px;color:var(--mute)}
+.gal .row{margin-top:0;gap:6px}.gal button{min-height:40px;padding:6px 10px;font-size:14px}
+.prog{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+#wiz{max-width:480px}
+#wiz h3{margin:0 0 6px;font-size:20px}
+#wiz .big{font-size:clamp(30px,7vw,42px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 label.btnf{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-size:16px;font-weight:500}
 label.btnf:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 button.act{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
@@ -126,6 +137,10 @@ dialog::backdrop{background:#0008}
       <button class="pri" id="mark">10 cm erreicht (Taste M)</button>
       <button id="undo">Rückgängig</button>
     </div>
+    <div class="row">
+      <button id="phNow" style="flex:1 1 140px">Foto hinzufügen</button>
+      <button id="finish" style="flex:1 1 180px">Sondierung abschließen</button>
+    </div>
     <div class="tq" id="tq">
       <strong id="tqT">Drehmoment bei 1,0 m</strong>
       <p class="hint" style="margin:4px 0 8px">Gestänge 1,5 Umdrehungen oder bis zum Maximum drehen, Höchstwert eintragen (5.3).</p>
@@ -143,7 +158,7 @@ dialog::backdrop{background:#0008}
 <section class="band">
   <div class="card">
     <h2>Kopfdaten und Abschluss</h2>
-    <div class="row" style="margin:0 0 12px"><button id="gps">GPS-Position übernehmen</button><span class="hint" id="gpsMsg" style="align-self:center;margin:0">Rechtswert und Hochwert in ETRS89 / UTM. Die Ansatzhöhe bitte nivellieren, GPS-Höhen sind zu ungenau.</span></div>
+    <div class="row" style="margin:0 0 12px"><button id="gps">Sondierpunkt einmessen (30 s GPS)</button><button id="refBtn">Referenzpunkt einmessen</button><span class="hint" id="gpsMsg" style="align-self:center;margin:0">Rechtswert und Hochwert in ETRS89 / UTM aus einer 30-s-Mittelung. Die Ansatzhöhe bitte nivellieren, GPS-Höhen sind zu ungenau.</span></div>
     <div class="grid" id="head"></div>
   </div>
 </section>
@@ -165,10 +180,24 @@ dialog::backdrop{background:#0008}
     <div class="tq" id="ppBox">
       <strong id="ppT">Passpunkt 1</strong>
       <p class="hint" style="margin:4px 0 8px">Koordinate des angetippten Bildpunkts in ETRS89 / UTM. Auf dem Punkt stehen und GPS nutzen, oder eingemessene Werte eintragen.</p>
+      <label style="margin-bottom:10px">Gemessenen Referenzpunkt übernehmen<select id="ppR"></select></label>
       <div class="grid"><label>Rechtswert E<input id="ppE" inputmode="decimal"></label><label>Hochwert N<input id="ppN" inputmode="decimal"></label><label>UTM-Zone<input id="ppZ" inputmode="numeric" value="32"></label></div>
       <div class="row"><button id="ppG">GPS hier</button><button class="pri" id="ppS">Passpunkt speichern</button><button id="ppX">Abbrechen</button></div>
     </div>
     <div id="map" role="application" aria-label="Lageplan mit Sondierpunkten"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="card">
+    <h2>Fotos</h2>
+    <div class="row" style="margin:0 0 12px">
+      <select id="phTag" style="width:auto;min-width:170px" aria-label="Art des Fotos"><option>Zwischendurch</option><option>Anfang</option><option>Ende</option><option>Referenzpunkt</option><option>Spitze</option><option>Bohrgut / Boden</option></select>
+      <button id="phAdd" class="pri">Foto aufnehmen oder wählen</button>
+      <button id="phAll">Alle Fotos herunterladen</button>
+    </div>
+    <p class="hint" id="phMsg" style="margin:0 0 10px">Fotos werden verkleinert und nur auf diesem Gerät gespeichert. Tiefe und Uhrzeit werden mitgeschrieben.</p>
+    <div class="gal" id="gal"></div>
   </div>
 </section>
 
@@ -199,6 +228,8 @@ dialog::backdrop{background:#0008}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<dialog id="wiz" aria-labelledby="wizH"><div id="wizB"></div></dialog>
+<input type="file" id="phIn" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none" tabindex="-1" aria-hidden="true">
 <dialog id="dlg"><p id="dlgT"></p><div class="row" style="justify-content:flex-end"><button id="dlgN">Abbrechen</button><button class="pri" id="dlgY">OK</button></div></dialog>
 
 <script>
@@ -400,7 +431,7 @@ function undo(){
 }
 function askTq(m){tqDepth=m;$('tqT').textContent=`Drehmoment bei ${m},0 m`;$('tqV').value=cur.torque[m]??'';$('tq').classList.add('on');$('tqV').focus()}
 function ask(t){return new Promise(r=>{const d=$('dlg');$('dlgT').textContent=t;d.showModal();const f=v=>{d.close();$('dlgY').onclick=$('dlgN').onclick=null;r(v)};$('dlgY').onclick=()=>f(true);$('dlgN').onclick=()=>f(false)})}
-function select(id){cur=all.find(s=>s.id===id)||null;$('tq').classList.remove('on');if(cur)renderHead();render();setTimeout(()=>{try{lmap?.invalidateSize();if(lmap&&!plan&&cur?.geo)lmap.setView([cur.geo.lat,cur.geo.lon],Math.max(lmap.getZoom(),17))}catch(e){}},50)}
+function select(id){cur=all.find(s=>s.id===id)||null;$('tq').classList.remove('on');if(cur)renderHead();render();renderPhotos();setTimeout(()=>{try{lmap?.invalidateSize();if(lmap&&!plan&&cur?.geo)lmap.setView([cur.geo.lat,cur.geo.lon],Math.max(lmap.getZoom(),17))}catch(e){}},50)}
 function csv(){
   const c=calc(cur),h=cur.head,q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const L=[['Rammsondierung DPL nach DIN EN ISO 22476-2']];
@@ -409,6 +440,8 @@ function csv(){
   c.iv.forEach(x=>{const m=Math.round(x.to),isM=Math.abs(x.to-m)<1e-6;L.push([fmt(x.to-0.1),fmt(x.to),x.n,x.dur?Math.round(x.dur):'',x.rate?Math.round(x.rate):'',isM&&cur.torque[m]!=null?cur.torque[m]:''])});
   L.push([]);L.push(['Unterbrechungen > 5 min','Tiefe m','Beginn','Dauer min','Grund']);
   c.pauses.forEach(p=>L.push(['',fmt(p.depth),new Date(p.t).toLocaleString('de-DE'),Math.round(p.dur/60000),cur.reasons[p.i]||'']));
+  if(cur.refs?.length){L.push([]);L.push(['GPS-Referenzpunkte','Rechtswert E','Hochwert N','UTM-Zone','Streuung m','GPS-Genauigkeit m','Positionen','Zeit']);cur.refs.forEach(r=>L.push([r.name,fmt(r.E,2),fmt(r.N,2),r.zone,fmt(r.sd,1),fmt(r.acc,1),r.n,new Date(r.t).toLocaleString('de-DE')]))}
+  if(cur.photos?.length){L.push([]);L.push(['Fotos','Art','Tiefe m','Zeit','Notiz']);cur.photos.forEach((p,i)=>L.push([phName(p,i),p.tag,fmt(p.depth),new Date(p.t).toLocaleString('de-DE'),p.note||'']))}
   L.push([]);L.push(['Schlag Nr.','Zeitstempel','Abstand zum Vorgaenger s']);
   cur.blows.forEach((t,i)=>L.push([i+1,new Date(t).toLocaleString('de-DE'),i?fmt((t-cur.blows[i-1])/1000,1):'']));
   return '﻿'+L.map(r=>r.map(q).join(';')).join('\r\n');
@@ -437,7 +470,7 @@ $('head').addEventListener('input',e=>{
 });
 $('pauses').addEventListener('input',e=>{const i=e.target.dataset.pr;if(i){cur.reasons[i]=e.target.value;touch()}});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(b.dataset.id)});
-const nw=()=>{const s=mk();all.unshift(s);select(s.id);touch()};
+const nw=()=>{const s=mk();all.unshift(s);select(s.id);touch();openWiz(["ref","pos","photo:Anfang"])};
 $('new').onclick=nw;$('new0').onclick=nw;
 $('demo').onclick=()=>{
   const s=mk();s.head={...s.head,projekt:'Beispiel (Musterdaten)',ort:'Musterfläche',geraet:'DPL 10 kg',dVor:'35,7',neigung:'1',gw:'1,6'};
@@ -476,16 +509,139 @@ function utm(lat,lon,zf){
   return {zone,E,N:Y};
 }
 const gm=t=>$('gpsMsg').textContent=t;
-$('gps').onclick=()=>{
-  if(!cur)return;
-  if(!navigator.geolocation){gm('GPS ist in diesem Browser nicht verfügbar.');return}
-  gm('Position wird bestimmt …');
-  navigator.geolocation.getCurrentPosition(p=>{
-    const {latitude:la,longitude:lo,accuracy:ac}=p.coords,u=utm(la,lo);
-    setGeo(cur,{E:u.E,N:u.N,zone:u.zone,lat:la,lon:lo,acc:ac,src:'GPS'});
-    renderHead();touch();render();
-    gm(ac>10?`Übernommen, aber ungenau (±${Math.round(ac)} m). Für Lageplan einmessen.`:`Übernommen, Genauigkeit ±${Math.round(ac)} m.`);
-  },e=>gm(e.code===1?'Standortzugriff abgelehnt. In der Claude-Ansicht ist GPS gesperrt, auf GitHub Pages im Browser erlauben.':'Position nicht bestimmbar: '+e.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+// GPS-Mittelung: alle Positionen über die Messdauer sammeln, nach Genauigkeit gewichtet mitteln
+const GPS_S=30;
+function avgGPS(sec,onp){
+  let stop=()=>{};
+  const p=new Promise((ok,no)=>{
+    if(!navigator.geolocation){no(new Error('GPS ist in diesem Browser nicht verfügbar.'));return}
+    const fx=[],t0=Date.now();let last=null,done=false;
+    const id=navigator.geolocation.watchPosition(pos=>{last=pos.coords.accuracy;if(pos.coords.accuracy<=50)fx.push({lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy})},
+      e=>{if(e.code===1){end();no(new Error('Standortzugriff abgelehnt. In der Claude-Ansicht ist GPS gesperrt, auf GitHub Pages im Browser erlauben.'))}},
+      {enableHighAccuracy:true,maximumAge:0,timeout:60000});
+    const iv=setInterval(()=>{const el=(Date.now()-t0)/1000;onp(el,fx.length,last);if(el>=sec)fin()},250);
+    function end(){if(done)return;done=true;clearInterval(iv);navigator.geolocation.clearWatch(id)}
+    function fin(){end();if(!fx.length){no(new Error('Keine brauchbaren GPS-Positionen (Genauigkeit schlechter als 50 m).'));return}
+      let sw=0,la=0,lo=0;fx.forEach(f=>{const w=1/(f.acc*f.acc);sw+=w;la+=w*f.lat;lo+=w*f.lon});la/=sw;lo/=sw;
+      const u=utm(la,lo),pts=fx.map(f=>utm(f.lat,f.lon,u.zone));
+      const sd=Math.sqrt(pts.reduce((s,q)=>s+(q.E-u.E)**2+(q.N-u.N)**2,0)/pts.length);
+      const acc=fx.reduce((s,f)=>s+f.acc,0)/fx.length;
+      ok({lat:la,lon:lo,E:u.E,N:u.N,zone:u.zone,n:fx.length,sd,acc,dur:Math.round((Date.now()-t0)/1000),t:Date.now()});
+    }
+    stop=fin;
+  });
+  p.stop=()=>stop();
+  return p;
+}
+
+// Geführter Ablauf (Assistent): Referenzpunkt, Sondierpunkt, Fotos, Abschluss – jeder Schritt überspringbar
+let wiz={steps:[],i:0},run=null;
+const wb=()=>$('wizB');
+function openWiz(steps){wiz={steps,i:0};if(!$('wiz').open)$('wiz').showModal();step()}
+function nextStep(){if(run){run.stop();run=null}wiz.i++;if(wiz.i>=wiz.steps.length){$('wiz').close();render();return}step()}
+function closeWiz(){if(run){run.stop();run=null}$('wiz').close();render()}
+const hdr=(t)=>`<h3 id="wizH">${wiz.steps.length>1?`Schritt ${wiz.i+1} von ${wiz.steps.length}: `:''}${t}</h3>`;
+function step(){
+  const s=wiz.steps[wiz.i];
+  if(s==='ref'||s==='pos'){
+    const ref=s==='ref';
+    wb().innerHTML=hdr(ref?'GPS-Referenzpunkt':'Sondierpunkt einmessen')+
+      `<p>${ref?'Stelle dich mit dem Handy auf einen Punkt, der später im Drohnenbild gut zu erkennen ist, z. B. Schachtdeckel, Hydrantendeckel, Markierungskreuz oder Gebäudeecke. Das Handy ruhig und waagerecht halten.':'Stelle dich mit dem Handy direkt an den Ansatzpunkt der Sondierung und halte es ruhig.'} Die Messung dauert ${GPS_S} s.</p>`+
+      (ref?`<label>Bezeichnung des Punkts<input id="wName" placeholder="z. B. Schachtdeckel Nord"></label>`:'')+
+      `<div class="row"><button class="pri" id="wGo">${GPS_S} s messen</button><button id="wSkip">Überspringen</button><button id="wX">Assistent beenden</button></div><p class="hint" id="wMsg"></p>`;
+    $('wGo').onclick=()=>measure(ref);$('wSkip').onclick=nextStep;$('wX').onclick=closeWiz;
+  }else if(s.startsWith('photo:')){
+    const tag=s.slice(6);
+    wb().innerHTML=hdr('Foto '+tag)+`<p>${tag==='Anfang'?'Foto vom Ansatzpunkt mit aufgebautem Gerät, möglichst mit Umgebung zur Wiedererkennung.':'Foto von Sondierloch und gezogener Spitze nach dem Versuch.'}</p>
+      <div class="row"><button class="pri" id="wPh">Foto aufnehmen</button><button id="wSkip">Überspringen</button><button id="wX">Assistent beenden</button></div><p class="hint" id="wMsg"></p>`;
+    $('wPh').onclick=()=>takePhoto(tag,true);$('wSkip').onclick=nextStep;$('wX').onclick=closeWiz;
+  }else if(s==='end'){
+    const opt=HEAD.find(h=>h[0]==='grund')[2].slice(4).split('|');
+    wb().innerHTML=hdr('Abschluss')+`<p>Endtiefe ${fmt(calc(cur).depth)} m. Angaben nach 7.1.2 ergänzen:</p>
+      <div class="grid"><label>Grund für Versuchsende<select id="wG">${opt.map(o=>`<option${o===cur.head.grund?' selected':''}>${esc(o)}</option>`).join('')}</select></label>
+      <label>Grundwasser m u. Ansatz<input id="wW" inputmode="decimal" value="${esc(cur.head.gw||'')}"></label>
+      <label>Spitzen-Ø nach Versuch mm<input id="wD" inputmode="decimal" value="${esc(cur.head.dNach||'')}"></label>
+      <label>Verfüllung<input id="wV" value="${esc(cur.head.verf||'')}"></label></div>
+      <div class="row"><button class="pri" id="wOk">Speichern und weiter</button><button id="wSkip">Überspringen</button></div>`;
+    $('wOk').onclick=()=>{cur.head.grund=$('wG').value;cur.head.gw=$('wW').value;cur.head.dNach=$('wD').value;cur.head.verf=$('wV').value;renderHead();touch();nextStep()};
+    $('wSkip').onclick=nextStep;
+  }
+}
+function measure(ref){
+  const name=ref?($('wName').value.trim()||'Referenzpunkt '+(allRefs().length+1)):'';
+  wb().innerHTML=hdr(ref?'GPS-Referenzpunkt':'Sondierpunkt einmessen')+`<p>${ref?esc(name)+': ':''}Ruhig stehen bleiben …</p>
+    <div class="big" id="wT">${GPS_S} s</div><div class="prog"><i id="wP"></i></div><p class="hint" id="wI">Warte auf GPS …</p>
+    <div class="row"><button id="wStop">Vorzeitig beenden</button><button id="wAb">Abbrechen</button></div>`;
+  run=avgGPS(GPS_S,(el,n,acc)=>{const l=$('wT');if(!l)return;l.textContent=Math.max(0,Math.ceil(GPS_S-el))+' s';$('wP').style.width=Math.min(100,el/GPS_S*100)+'%';$('wI').textContent=`${n} Positionen${acc!=null?`, aktuell ±${Math.round(acc)} m`:''}`});
+  $('wStop').onclick=()=>run&&run.stop();
+  $('wAb').onclick=()=>{const r=run;run=null;r&&r.stop();step()};
+  const me=run;
+  me.then(g=>{
+    if(run!==me)return;run=null;
+    if(ref){cur.refs=cur.refs||[];cur.refs.push({id:'r'+Date.now(),name,...g})}
+    else setGeo(cur,{E:g.E,N:g.N,zone:g.zone,lat:g.lat,lon:g.lon,acc:g.acc,src:`GPS-Mittel ${g.dur} s, ${g.n} Pos., Streuung ±${fmt(g.sd,1)} m`});
+    touch();renderHead();render();
+    wb().innerHTML=hdr(ref?'GPS-Referenzpunkt':'Sondierpunkt einmessen')+`<p>${ref?esc(name)+' gespeichert.':'Sondierpunkt gespeichert.'}</p>
+      <div class="big">E ${Math.round(g.E)}<br>N ${Math.round(g.N)}</div>
+      <p class="hint">UTM ${g.zone}, ${g.n} Positionen, Streuung ±${fmt(g.sd,1)} m, mittlere GPS-Genauigkeit ±${fmt(g.acc,1)} m.${g.acc>8?' Ungenau: freien Himmel suchen oder später wiederholen.':''}</p>
+      <div class="row"><button class="pri" id="wNext">Weiter</button><button id="wRe">Wiederholen</button></div>`;
+    $('wNext').onclick=nextStep;
+    $('wRe').onclick=()=>{if(ref)cur.refs.pop();touch();step()};
+  },e=>{if(run!==me)return;run=null;step();$('wMsg').textContent=e.message});
+}
+$('gps').onclick=()=>{if(cur)openWiz(['pos'])};
+$('refBtn').onclick=()=>{if(cur)openWiz(['ref'])};
+$('finish').onclick=()=>{if(cur)openWiz(['end','photo:Ende'])};
+$('wiz').addEventListener('cancel',e=>{e.preventDefault();closeWiz()});
+const allRefs=()=>all.flatMap(s=>(s.refs||[]).map(r=>({...r,nr:s.head.nr})));
+
+// Fotos: verkleinert in IndexedDB, Metadaten in der Sondierung
+let phTag='Zwischendurch',phWiz=false;
+const phMsg=t=>$('phMsg').textContent=t;
+function takePhoto(tag,fromWiz){phTag=tag;phWiz=!!fromWiz;const i=$('phIn');i.value='';i.click()}
+$('phAdd').onclick=()=>takePhoto($('phTag').value,false);
+$('phNow').onclick=()=>takePhoto('Zwischendurch',false);
+$('phIn').onchange=async e=>{
+  const f=e.target.files[0];if(!f||!cur)return;
+  const w=phWiz;phWiz=false;
+  try{
+    const bm=await createImageBitmap(f),k=Math.min(1,2048/Math.max(bm.width,bm.height));
+    const cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);
+    cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.82));
+    const id='p'+Date.now();
+    let keep=true;try{await kv('ph:'+id,blob)}catch(x){keep=false;memPh[id]=blob}
+    cur.photos=cur.photos||[];cur.photos.push({id,tag:phTag,t:Date.now(),depth:calc(cur).depth,note:''});
+    touch();renderPhotos();phMsg(keep?`Foto „${phTag}“ gespeichert.`:`Foto „${phTag}“ nur für diese Sitzung gehalten (Gerätespeicher gesperrt). Bitte gleich herunterladen.`);
+    if(w&&$('wiz').open)nextStep();
+  }catch(x){phMsg('Foto konnte nicht gespeichert werden.');if(w&&$('wMsg'))$('wMsg').textContent='Foto konnte nicht gespeichert werden.'}
+};
+const phUrls={},memPh={};
+const getPh=async id=>memPh[id]||await kv('ph:'+id);
+async function renderPhotos(){
+  if(!cur)return;const ps=cur.photos||[],sid=cur.id;
+  $('gal').innerHTML=ps.length?ps.map(p=>`<figure><img id="im_${esc(p.id)}" alt="Foto ${esc(p.tag)}"><figcaption>${esc(p.tag)} · ${fmt(p.depth)} m · ${new Date(p.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</figcaption><input data-pn="${esc(p.id)}" placeholder="Notiz" value="${esc(p.note||'')}"><div class="row"><button data-pd="${esc(p.id)}">Speichern</button><button data-px="${esc(p.id)}">Löschen</button></div></figure>`).join(''):'<p class="hint" style="margin:0">Noch keine Fotos. Der Assistent fragt am Anfang und Ende danach, dazwischen jederzeit über „Foto hinzufügen“.</p>';
+  for(const p of ps){
+    if(cur?.id!==sid)return;
+    try{if(!phUrls[p.id]){const b=await getPh(p.id);if(b)phUrls[p.id]=URL.createObjectURL(b)}
+      const im=document.getElementById('im_'+p.id);if(im&&phUrls[p.id])im.src=phUrls[p.id];else if(im)im.alt='Foto nicht auf diesem Gerät';}catch(e){}
+  }
+}
+async function saveFile(name,blob){
+  if(!window.claude?.use){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);return true}
+  const dl=await window.claude.use('downloads');if(!dl)return false;try{await dl.save({filename:name,data:blob});return true}catch(e){return false}
+}
+const phName=(p,i)=>`DPL_${(cur.head.nr||'x').replace(/[^\w-]/g,'_')}_${String(i+1).padStart(2,'0')}_${p.tag.replace(/[^\wäöüÄÖÜß-]/g,'_')}_${fmt(p.depth)}m.jpg`;
+$('gal').addEventListener('click',async e=>{
+  const d=e.target.dataset;if(!d)return;
+  if(d.pd){const i=cur.photos.findIndex(p=>p.id===d.pd),b=await getPh(d.pd).catch(()=>null);if(b)await saveFile(phName(cur.photos[i],i),b)}
+  if(d.px){if(!await ask('Foto löschen?'))return;cur.photos=cur.photos.filter(p=>p.id!==d.px);try{await kv('ph:'+d.px,null)}catch(x){}touch();renderPhotos()}
+});
+$('gal').addEventListener('input',e=>{const id=e.target.dataset?.pn;if(!id)return;const p=cur.photos.find(p=>p.id===id);if(p){p.note=e.target.value;touch()}});
+$('phAll').onclick=async()=>{
+  const ps=cur?.photos||[];if(!ps.length){phMsg('Keine Fotos vorhanden.');return}
+  for(let i=0;i<ps.length;i++){const b=await getPh(ps[i].id).catch(()=>null);if(b){await saveFile(phName(ps[i],i),b);await new Promise(r=>setTimeout(r,400))}}
+  phMsg('Downloads gestartet. Manche Browser fragen bei mehreren Dateien nach.');
 };
 
 // Neigung über Schwerkraftvektor: Abweichung der Handy-Längsachse von der Lotrechten
@@ -584,6 +740,7 @@ function drawMarkers(){
     L.circleMarker(ll,{radius:on?10:7,color:'#fff',weight:2,fillColor:on?'#ff4f00':'#0d0e10',fillOpacity:1}).bindTooltip(esc('Nr. '+(s.head.nr||'?')),{permanent:true,direction:'right',offset:[8,0],className:'nr'}).addTo(mlg);
     pts.push(ll);
   });
+  allRefs().forEach(r=>{let ll;if(plan){if(!plan.aff)return;const u=r.zone===plan.zone?r:utm(r.lat,r.lon,plan.zone),p=toP(u.E,u.N);ll=[-p.v,p.u]}else ll=[r.lat,r.lon];L.marker(ll,{icon:L.divIcon({className:'refm',html:'',iconSize:[14,14]})}).bindTooltip(esc(r.name),{direction:'top'}).addTo(mlg)});
   if(plan?.pp)plan.pp.forEach((p,i)=>{if(p)L.circleMarker([-p.v,p.u],{radius:6,color:'#2a7bd4',weight:3,fill:false}).bindTooltip('P'+(i+1),{direction:'top'}).addTo(mlg)});
 }
 function setMode(m){mode=mode===m?null:m;['pp1','pp2','setPos'].forEach(id=>$(id).classList.toggle('act',mode===id));
@@ -602,6 +759,7 @@ function mapClick(e){
   ppIdx=m==='pp1'?0:1;ppPix={u:e.latlng.lng,v:-e.latlng.lat};
   const o=plan.pp?.[ppIdx];$('ppT').textContent='Passpunkt '+(ppIdx+1);
   $('ppE').value=o?Math.round(o.E*100)/100:'';$('ppN').value=o?Math.round(o.N*100)/100:'';$('ppZ').value=plan.zone||32;
+  const rs=allRefs();$('ppR').innerHTML='<option value="">– manuell oder GPS hier –</option>'+rs.map((r,i)=>`<option value="${i}">${esc(r.name)} (Nr. ${esc(r.nr||'?')}, ±${fmt(r.sd,1)} m)</option>`).join('');$('ppR').parentElement.style.display=rs.length?'':'none';$('ppR').onchange=()=>{const r=rs[$('ppR').value];if(r){$('ppE').value=Math.round(r.E*100)/100;$('ppN').value=Math.round(r.N*100)/100;$('ppZ').value=r.zone}};
   $('ppBox').classList.add('on');$('ppE').focus();
 }
 $('pp1').onclick=()=>setMode('pp1');$('pp2').onclick=()=>setMode('pp2');$('setPos').onclick=()=>setMode('setPos');
