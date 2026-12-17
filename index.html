@@ -11,6 +11,7 @@
 <meta name="claude:search" content="Feld-App zur Aufnahme leichter Rammsondierungen (DPL) nach DIN EN ISO 22476-2. Pro Schlag tippt man auf einen großen Knopf, in dem ein Countdown den empfohlenen Takt (15–30 Schläge/min) vorgibt, optional mit Taktton; man schließt jeweils 10 cm ab und erhält N10, Schlagfolge, Unterbrechungen, Drehmoment je Meter und ein live gezeichnetes Rammdiagramm. Auf dem Handy übernimmt sie die GPS-Position als UTM-Koordinaten und misst die Neigung des Gestänges über den Lagesensor. Optik eines Messinstruments in Aluminium, Schwarz und Orange, Export als CSV. Auch: Rammsondierungsprotokoll, Schlagzähler, Sondierprotokoll.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1e2023);--ink:light-dark(#0d0e10,#eceef0);--mute:light-dark(#5b6068,#9aa0a8);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d6b3a,#7fd8a0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -66,6 +67,12 @@ td.w{color:var(--warn);font-weight:700}
 .list button.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 .empty{text-align:center;padding:40px 16px}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+label.btnf{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-size:16px;font-weight:500}
+label.btnf:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button.act{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+#map{height:clamp(320px,58vh,600px);border-radius:12px;border:1px solid var(--line);background:var(--bg);z-index:0}
+.prov{padding:8px 12px;border-radius:10px;border:1px solid var(--acc);color:var(--ink);font-size:14px;margin:0 0 10px}
+.leaflet-tooltip.nr{font:600 13px Geist,system-ui,sans-serif;padding:2px 6px}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
 dialog::backdrop{background:#0008}
 @media(prefers-reduced-motion:reduce){#hit:active{transform:none}}
@@ -143,6 +150,30 @@ dialog::backdrop{background:#0008}
 
 <section class="band">
   <div class="card">
+    <h2>Lageplan</h2>
+    <div class="prov" id="planProv">Provisorisch: Online-Karten und Luftbilder können verzogen sein. Für den Lageplan ein verortetes Drohnenbild hinterlegen oder die Punkte einmessen.</div>
+    <div class="row" style="margin:0 0 10px">
+      <label class="btnf">Drohnenbild wählen<input type="file" id="planF" accept="image/jpeg,image/png,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+      <label class="btnf">Worlddatei (.jgw/.pgw/.tfw)<input type="file" id="wldF" accept=".jgw,.pgw,.tfw,.wld,.jpgw,.pngw" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+      <button id="pp1">Passpunkt 1</button>
+      <button id="pp2">Passpunkt 2</button>
+      <button id="setPos">Sondierpunkt antippen</button>
+      <select id="base" style="width:auto;min-width:150px" aria-label="Kartengrundlage"><option value="sat">Luftbild (Esri)</option><option value="osm">Karte (OpenStreetMap)</option></select>
+      <button id="planDel">Drohnenbild entfernen</button>
+    </div>
+    <p class="hint" id="planMsg" style="margin:0 0 10px">Alle Sondierungen mit Koordinaten werden markiert, die aktuelle in Orange.</p>
+    <div class="tq" id="ppBox">
+      <strong id="ppT">Passpunkt 1</strong>
+      <p class="hint" style="margin:4px 0 8px">Koordinate des angetippten Bildpunkts in ETRS89 / UTM. Auf dem Punkt stehen und GPS nutzen, oder eingemessene Werte eintragen.</p>
+      <div class="grid"><label>Rechtswert E<input id="ppE" inputmode="decimal"></label><label>Hochwert N<input id="ppN" inputmode="decimal"></label><label>UTM-Zone<input id="ppZ" inputmode="numeric" value="32"></label></div>
+      <div class="row"><button id="ppG">GPS hier</button><button class="pri" id="ppS">Passpunkt speichern</button><button id="ppX">Abbrechen</button></div>
+    </div>
+    <div id="map" role="application" aria-label="Lageplan mit Sondierpunkten"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="card">
     <h2>Messprotokoll</h2>
     <div class="scroll"><table id="tbl"><thead><tr><th>Tiefe bis m</th><th>N10</th><th>Dauer s</th><th>Schläge/min</th><th>Drehmoment N·m</th><th>Hinweis</th></tr></thead><tbody></tbody></table></div>
   </div>
@@ -167,6 +198,7 @@ dialog::backdrop{background:#0008}
 </section>
 </main>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <dialog id="dlg"><p id="dlgT"></p><div class="row" style="justify-content:flex-end"><button id="dlgN">Abbrechen</button><button class="pri" id="dlgY">OK</button></div></dialog>
 
 <script>
@@ -274,6 +306,7 @@ function render(){
   // pauses
   $('pauses').innerHTML=c.pauses.length?c.pauses.map(p=>`<div class="row" style="align-items:end"><div style="flex:1 1 220px">Bei ${fmt(p.depth)} m, ${new Date(p.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr, Dauer ${Math.round(p.dur/60000)} min</div><label style="flex:2 1 220px">Grund / Gestängewechsel<input data-pr="${p.i}" value="${esc(cur.reasons[p.i]||'')}"></label></div>`).join(''):'<p class="hint" style="margin:0">Keine. Pausen über 5 min zwischen zwei Schlägen werden automatisch erfasst (5.3).</p>';
   draw();renderList();
+  if(typeof drawMarkers==='function')drawMarkers();
 }
 function tick(){
   if(!cur)return;const b=cur.blows;
@@ -367,7 +400,7 @@ function undo(){
 }
 function askTq(m){tqDepth=m;$('tqT').textContent=`Drehmoment bei ${m},0 m`;$('tqV').value=cur.torque[m]??'';$('tq').classList.add('on');$('tqV').focus()}
 function ask(t){return new Promise(r=>{const d=$('dlg');$('dlgT').textContent=t;d.showModal();const f=v=>{d.close();$('dlgY').onclick=$('dlgN').onclick=null;r(v)};$('dlgY').onclick=()=>f(true);$('dlgN').onclick=()=>f(false)})}
-function select(id){cur=all.find(s=>s.id===id)||null;$('tq').classList.remove('on');if(cur)renderHead();render()}
+function select(id){cur=all.find(s=>s.id===id)||null;$('tq').classList.remove('on');if(cur)renderHead();render();setTimeout(()=>{try{lmap?.invalidateSize();if(lmap&&!plan&&cur?.geo)lmap.setView([cur.geo.lat,cur.geo.lon],Math.max(lmap.getZoom(),17))}catch(e){}},50)}
 function csv(){
   const c=calc(cur),h=cur.head,q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const L=[['Rammsondierung DPL nach DIN EN ISO 22476-2']];
@@ -394,7 +427,14 @@ document.addEventListener('keydown',e=>{
 $('tqS').onclick=()=>{const v=parseFloat(String($('tqV').value).replace(',','.'));if(isNaN(v))return;cur.torque[tqDepth]=v;$('tq').classList.remove('on');touch();render()};
 $('tqX').onclick=()=>$('tq').classList.remove('on');
 $('tbl').addEventListener('click',e=>{const m=e.target.dataset?.tq;if(m)askTq(Number(m))});
-$('head').addEventListener('input',e=>{const k=e.target.id.replace('h_','');cur.head[k]=e.target.value;touch();render()});
+$('head').addEventListener('input',e=>{
+  const k=e.target.id.replace('h_','');cur.head[k]=e.target.value;
+  if(k==='x'||k==='y'){ // von Hand eingetragene UTM-Koordinaten für den Lageplan übernehmen
+    const E=num(cur.head.x),N=num(cur.head.y),z=cur.geo?.zone||Number((cur.head.crs||'').match(/UTM\s*(\d+)/)?.[1])||32;
+    if(E>100000&&E<900000&&N>0){const g=utmInv(E,N,z);cur.geo={E,N,zone:z,lat:g.lat,lon:g.lon,src:'manuell'}}
+  }
+  touch();render();
+});
 $('pauses').addEventListener('input',e=>{const i=e.target.dataset.pr;if(i){cur.reasons[i]=e.target.value;touch()}});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(b.dataset.id)});
 const nw=()=>{const s=mk();all.unshift(s);select(s.id);touch()};
@@ -425,9 +465,9 @@ $('csv').onclick=async()=>{
 };
 
 // GPS → ETRS89 / UTM (WGS84-Ellipsoid, für GPS-Genauigkeit gleichwertig)
-function utm(lat,lon){
+function utm(lat,lon,zf){
   const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep=e2/(1-e2),r=Math.PI/180;
-  const zone=Math.floor((lon+180)/6)+1,l0=((zone-1)*6-177)*r,p=lat*r;
+  const zone=zf||Math.floor((lon+180)/6)+1,l0=((zone-1)*6-177)*r,p=lat*r;
   const s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),N=a/Math.sqrt(1-e2*s*s),T=t*t,C=ep*c*c,A=c*(lon*r-l0);
   const M=a*((1-e2/4-3*e2**2/64-5*e2**3/256)*p-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
   const E=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120)+500000;
@@ -442,8 +482,7 @@ $('gps').onclick=()=>{
   gm('Position wird bestimmt …');
   navigator.geolocation.getCurrentPosition(p=>{
     const {latitude:la,longitude:lo,accuracy:ac}=p.coords,u=utm(la,lo);
-    cur.head.x=String(Math.round(u.E));cur.head.y=String(Math.round(u.N));
-    cur.head.crs=`ETRS89 / UTM ${u.zone}${la>=0?'N':'S'}, GPS ±${Math.round(ac)} m (${la.toFixed(6)}, ${lo.toFixed(6)})`;
+    setGeo(cur,{E:u.E,N:u.N,zone:u.zone,lat:la,lon:lo,acc:ac,src:'GPS'});
     renderHead();touch();render();
     gm(ac>10?`Übernommen, aber ungenau (±${Math.round(ac)} m). Für Lageplan einmessen.`:`Übernommen, Genauigkeit ±${Math.round(ac)} m.`);
   },e=>gm(e.code===1?'Standortzugriff abgelehnt. In der Claude-Ansicht ist GPS gesperrt, auf GitHub Pages im Browser erlauben.':'Position nicht bestimmbar: '+e.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0});
@@ -474,11 +513,156 @@ $('inc').onclick=async()=>{
 $('incS').onclick=()=>{if(incPct==null||!cur)return;cur.head.neigung=fmt(incPct,1);renderHead();touch();render();stopInc()};
 $('incX').onclick=stopInc;
 
+// ---------- Lageplan ----------
+function num(v){return parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'))}
+function utmInv(E,N,zone,south){
+  const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep=e2/(1-e2),q=Math.sqrt(1-e2),e1=(1-q)/(1+q);
+  const x=E-500000,y=south?N-1e7:N,mu=y/k0/(a*(1-e2/4-3*e2**2/64-5*e2**3/256));
+  const p=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+  const s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),N1=a/Math.sqrt(1-e2*s*s),T=t*t,C=ep*c*c,R=a*(1-e2)/Math.pow(1-e2*s*s,1.5),D=x/(N1*k0);
+  const lat=p-(N1*t/R)*(D*D/2-(5+3*T+10*C-4*C*C-9*ep)*D**4/24+(61+90*T+298*C+45*T*T-252*ep-3*C*C)*D**6/720);
+  const lon=(D-(1+2*T+C)*D**3/6+(5-2*C+28*T-3*C*C+8*ep+24*T*T)*D**5/120)/c;
+  return {lat:lat*180/Math.PI,lon:(zone-1)*6-177+lon*180/Math.PI};
+}
+function setGeo(s,g){
+  s.geo=g;s.head.x=String(Math.round(g.E));s.head.y=String(Math.round(g.N));
+  s.head.crs=`ETRS89 / UTM ${g.zone}N, ${g.src}${g.acc?` ±${Math.round(g.acc)} m`:''} (${g.lat.toFixed(6)}, ${g.lon.toFixed(6)})`;
+}
+// IndexedDB für das Drohnenbild (zu groß für localStorage)
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('dpl-feld',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+async function kv(k,v){const d=await idb();return new Promise((ok,no)=>{const tx=d.transaction('kv',v===undefined?'readonly':'readwrite'),st=tx.objectStore('kv');const r=v===undefined?st.get(k):v===null?st.delete(k):st.put(v,k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+
+let lmap=null,ovl=null,mlg=null,base=null,plan=null,planUrl=null,mode=null,ppPix=null,ppIdx=0;
+const pm=t=>$('planMsg').textContent=t;
+// Pixel (u nach rechts, v nach unten) <-> UTM über affine Parameter wie in einer Worlddatei
+const toW=(u,v)=>{const A=plan.aff;return {E:A.a*u+A.b*v+A.c,N:A.d*u+A.e*v+A.f}};
+const toP=(E,N)=>{const A=plan.aff,det=A.a*A.e-A.b*A.d,X=E-A.c,Y=N-A.f;return {u:(A.e*X-A.b*Y)/det,v:(A.a*Y-A.d*X)/det}};
+function fromTwo(p1,p2){ // Ähnlichkeitstransformation aus zwei Passpunkten
+  const z1=[p1.u,-p1.v],z2=[p2.u,-p2.v],w1=[p1.E,p1.N],w2=[p2.E,p2.N];
+  const dz=[z2[0]-z1[0],z2[1]-z1[1]],dw=[w2[0]-w1[0],w2[1]-w1[1]],m=dz[0]**2+dz[1]**2;
+  const pr=(dw[0]*dz[0]+dw[1]*dz[1])/m,pi=(dw[1]*dz[0]-dw[0]*dz[1])/m;
+  const qr=w1[0]-(pr*z1[0]-pi*z1[1]),qi=w1[1]-(pr*z1[1]+pi*z1[0]);
+  return {a:pr,b:pi,c:qr,d:pi,e:-pr,f:qi};
+}
+function planInfo(){
+  if(!plan){pm('Kein Drohnenbild hinterlegt. Ersatzweise Online-Karte, nur provisorisch.');return}
+  if(!plan.aff){pm(`Drohnenbild ${plan.w} × ${plan.h} px geladen. Jetzt Worlddatei laden oder Passpunkt 1 und 2 setzen (möglichst weit auseinander).`);return}
+  const sc=Math.hypot(plan.aff.a,plan.aff.d)*100;
+  let t=`Drohnenbild verortet (${plan.src}), UTM-Zone ${plan.zone}, Maßstab ${fmt(sc,1)} cm/Pixel.`;
+  if(plan.pp?.[0]&&plan.pp?.[1]){const d=Math.hypot(plan.pp[0].E-plan.pp[1].E,plan.pp[0].N-plan.pp[1].N);t+=` Passpunktabstand ${Math.round(d)} m${d<30?' – zu kurz, Lage ungenau':''}.`}
+  pm(t);
+}
+function buildMap(){
+  if(!window.L){pm('Kartenbibliothek nicht geladen (keine Verbindung?). Koordinaten werden trotzdem gespeichert.');return}
+  if(lmap){lmap.remove();lmap=null}
+  $('planProv').style.display=plan?'none':'';
+  $('base').style.display=plan?'none':'';
+  $('planDel').style.display=plan?'':'none';
+  $('pp1').style.display=$('pp2').style.display=plan?'':'none';
+  if(plan){
+    lmap=L.map('map',{crs:L.CRS.Simple,minZoom:-6,maxZoom:3,zoomSnap:0.25,attributionControl:false});
+    const b=[[-plan.h,0],[0,plan.w]];ovl=L.imageOverlay(planUrl,b).addTo(lmap);lmap.fitBounds(b);
+  }else{
+    lmap=L.map('map',{zoomControl:true});
+    const src={sat:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Luftbild © Esri, Maxar, Earthstar Geographics'],osm:['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap-Mitwirkende']}[$('base').value];
+    base=L.tileLayer(src[0],{maxZoom:19,attribution:src[1]}).addTo(lmap);
+    const g=cur?.geo||all.find(s=>s.geo)?.geo;lmap.setView(g?[g.lat,g.lon]:[51.2,10.4],g?18:6);
+    if(window.claude?.use)pm('In der Claude-Ansicht werden keine Online-Karten geladen. Drohnenbild funktioniert, Karte über GitHub Pages.');
+  }
+  mlg=L.layerGroup().addTo(lmap);
+  lmap.on('click',mapClick);
+  drawMarkers();if(plan)planInfo();else if(!window.claude?.use)planInfo();
+}
+function drawMarkers(){
+  if(!lmap||!mlg)return;mlg.clearLayers();
+  const pts=[];
+  all.forEach(s=>{
+    if(!s.geo)return;let ll;
+    if(plan){if(!plan.aff)return;let E=s.geo.E,N=s.geo.N;if(s.geo.zone!==plan.zone){const u=utm(s.geo.lat,s.geo.lon,plan.zone);E=u.E;N=u.N}const p=toP(E,N);ll=[-p.v,p.u]}
+    else ll=[s.geo.lat,s.geo.lon];
+    const on=cur&&s.id===cur.id;
+    L.circleMarker(ll,{radius:on?10:7,color:'#fff',weight:2,fillColor:on?'#ff4f00':'#0d0e10',fillOpacity:1}).bindTooltip(esc('Nr. '+(s.head.nr||'?')),{permanent:true,direction:'right',offset:[8,0],className:'nr'}).addTo(mlg);
+    pts.push(ll);
+  });
+  if(plan?.pp)plan.pp.forEach((p,i)=>{if(p)L.circleMarker([-p.v,p.u],{radius:6,color:'#2a7bd4',weight:3,fill:false}).bindTooltip('P'+(i+1),{direction:'top'}).addTo(mlg)});
+}
+function setMode(m){mode=mode===m?null:m;['pp1','pp2','setPos'].forEach(id=>$(id).classList.toggle('act',mode===id));
+  if(mode==='setPos')pm(plan?'Tippe im Drohnenbild auf den Sondierpunkt.':'Tippe in der Karte auf den Sondierpunkt (provisorisch).');
+  else if(mode)pm(`Tippe im Bild auf Passpunkt ${mode==='pp1'?1:2}, z. B. Schachtdeckel, Gebäudeecke, Messmarke.`);
+  else plan?planInfo():pm('');
+}
+function mapClick(e){
+  if(!mode)return;const m=mode;setMode(null);
+  if(m==='setPos'){
+    if(!cur)return;
+    if(plan){if(!plan.aff){pm('Bild ist noch nicht verortet.');return}const w=toW(e.latlng.lng,-e.latlng.lat),g=utmInv(w.E,w.N,plan.zone);setGeo(cur,{E:w.E,N:w.N,zone:plan.zone,lat:g.lat,lon:g.lon,src:'aus Drohnenbild'})}
+    else{const u=utm(e.latlng.lat,e.latlng.lng);setGeo(cur,{E:u.E,N:u.N,zone:u.zone,lat:e.latlng.lat,lon:e.latlng.lng,src:'aus Online-Karte, provisorisch'})}
+    renderHead();touch();render();pm('Sondierpunkt gesetzt: '+cur.head.crs);return;
+  }
+  ppIdx=m==='pp1'?0:1;ppPix={u:e.latlng.lng,v:-e.latlng.lat};
+  const o=plan.pp?.[ppIdx];$('ppT').textContent='Passpunkt '+(ppIdx+1);
+  $('ppE').value=o?Math.round(o.E*100)/100:'';$('ppN').value=o?Math.round(o.N*100)/100:'';$('ppZ').value=plan.zone||32;
+  $('ppBox').classList.add('on');$('ppE').focus();
+}
+$('pp1').onclick=()=>setMode('pp1');$('pp2').onclick=()=>setMode('pp2');$('setPos').onclick=()=>setMode('setPos');
+$('ppX').onclick=()=>$('ppBox').classList.remove('on');
+$('ppG').onclick=()=>{
+  if(!navigator.geolocation){pm('GPS nicht verfügbar.');return}
+  pm('Position wird bestimmt …');
+  navigator.geolocation.getCurrentPosition(p=>{const z=num($('ppZ').value)||undefined,u=utm(p.coords.latitude,p.coords.longitude,z);$('ppE').value=Math.round(u.E*100)/100;$('ppN').value=Math.round(u.N*100)/100;$('ppZ').value=u.zone;pm(`GPS ±${Math.round(p.coords.accuracy)} m übernommen.`)},e=>pm('GPS nicht möglich: '+e.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+$('ppS').onclick=async()=>{
+  const E=num($('ppE').value),N=num($('ppN').value),z=num($('ppZ').value)||32;
+  if(!(E>100000&&E<900000&&N>0)){pm('Bitte gültige UTM-Koordinaten eintragen (Rechtswert ohne Zonenvorsatz, z. B. 477271).');return}
+  plan.pp=plan.pp||[];plan.pp[ppIdx]={...ppPix,E,N};plan.zone=z;
+  if(plan.pp[0]&&plan.pp[1]){plan.aff=fromTwo(plan.pp[0],plan.pp[1]);plan.src='2 Passpunkte'}
+  $('ppBox').classList.remove('on');
+  try{await kv('plan',plan)}catch(e){pm('Speichern des Lageplans nicht möglich.')}
+  planInfo();drawMarkers();
+};
+$('planF').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  pm('Bild wird verarbeitet …');
+  try{
+    const bm=await createImageBitmap(f),k=Math.min(1,4096/Math.max(bm.width,bm.height));
+    const cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);
+    cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));
+    plan={blob,w:cv.width,h:cv.height,k,ow:bm.width,name:f.name,zone:cur?.geo?.zone||32,aff:null,pp:[]};
+    if(planUrl)URL.revokeObjectURL(planUrl);planUrl=URL.createObjectURL(blob);
+    try{await kv('plan',plan)}catch(x){pm('Bild nur für diese Sitzung geladen, Speichern nicht möglich.')}
+    buildMap();
+  }catch(x){pm('Bild konnte nicht gelesen werden.')}
+};
+$('wldF').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!plan){pm('Bitte zuerst das Drohnenbild wählen, dann die Worlddatei.');return}
+  const v=(await f.text()).trim().split(/\s+/).map(num);
+  if(v.length<6||v.some(isNaN)){pm('Worlddatei nicht lesbar (6 Zahlen erwartet).');return}
+  const k=plan.k; // Bild wurde ggf. verkleinert: Pixelgröße entsprechend anpassen
+  plan.aff={a:v[0]/k,d:v[1]/k,b:v[2]/k,e:v[3]/k,c:v[4],f:v[5]};plan.src='Worlddatei '+f.name;
+  if(cur?.geo?.zone)plan.zone=cur.geo.zone;
+  if(plan.aff.c<100000||plan.aff.c>900000)pm('Achtung: Worlddatei scheint nicht in UTM-Metern zu sein (Rechtswert ohne Zonenvorsatz erwartet).');
+  try{await kv('plan',plan)}catch(x){}
+  planInfo();drawMarkers();
+};
+$('planDel').onclick=async()=>{
+  if(!await ask('Drohnenbild und Verortung entfernen? Die Koordinaten der Sondierungen bleiben erhalten.'))return;
+  plan=null;if(planUrl)URL.revokeObjectURL(planUrl);planUrl=null;try{await kv('plan',null)}catch(e){}
+  buildMap();
+};
+$('base').onchange=buildMap;
+async function initPlan(){
+  try{const p=await kv('plan');if(p&&p.blob){plan=p;planUrl=URL.createObjectURL(p.blob)}}catch(e){}
+  buildMap();
+}
+
 // boot
 all=loadLocal();
 select(all[0]?.id);
 if(!all.length)renderList();
 setSync('Nur auf diesem Gerät gespeichert');
+initPlan();
 (async()=>{
   try{
     if(!window.claude?.use)return;
