@@ -88,30 +88,68 @@ button.act{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 .leaflet-tooltip.nr{font:600 13px Geist,system-ui,sans-serif;padding:2px 6px}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
 dialog::backdrop{background:#0008}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header.hd{padding-top:12px;padding-bottom:10px}
+.hdl{display:grid;gap:2px}
+h1{font-size:clamp(22px,3.4vw,32px)}
+.pick{display:flex;gap:8px;flex:1 1 320px;max-width:520px}
+.pick select{flex:1 1 auto;font-weight:600}
+.pick button{flex:0 0 auto;white-space:nowrap}
+.tabs{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px max(4vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 1 0;border:0;background:transparent;border-radius:10px;font-weight:600;color:var(--mute);padding:8px 4px;white-space:nowrap}
+.tabs .lg{display:none}@media(min-width:620px){.tabs .lg{display:inline}.tabs .sm{display:none}.tabs button{padding:8px 12px}}
+@media(max-width:400px){.tabs{gap:0;padding:6px 8px}.tabs button{font-size:14px}}
+.locked #hit small{display:none}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+.cnt{font-size:12px;font-weight:700;color:var(--acc)}
+.tab{display:none}.tab.on{display:block}
+.done{display:none;margin-bottom:12px;padding:10px 12px;border:2px solid var(--ok);border-radius:12px;font-size:15px}
+.done button{margin-top:8px}
+.locked .done{display:block}
+.locked #hit{background:var(--line);color:var(--mute);box-shadow:none;cursor:not-allowed}
+.locked #hit #cdBar{display:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.dng{color:var(--warn);border-color:var(--warn)}
+.refs{display:grid;gap:6px;margin-top:6px}
+.refs div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.refs b{font-weight:600}.refs span{color:var(--mute);font-variant-numeric:tabular-nums}
+.refs button{margin-left:auto;min-height:36px;padding:4px 10px;font-size:14px}
 @media(prefers-reduced-motion:reduce){#hit:active{transform:none}}
 </style>
 </head>
 <body>
-<header class="band">
-  <h1>DPL Feldaufnahme</h1>
-  <div class="st" id="sync">Speicher wird verbunden …</div>
+<header class="band hd">
+  <div class="hdl"><h1>DPL Feldaufnahme</h1><div class="st" id="sync">Speicher wird verbunden …</div></div>
+  <div class="pick" id="pickBox">
+    <label for="pick" class="vh">Sondierung wählen</label>
+    <select id="pick"></select>
+    <button id="new" class="pri">+ Neue Sondierung</button>
+  </div>
 </header>
-
-<section class="band" style="padding-top:6px">
-  <div class="list" id="list"></div>
-</section>
 
 <section class="band" id="emptyBox" style="display:none">
   <div class="card empty">
     <h2>Noch keine Sondierung</h2>
-    <p>Lege eine neue Sondierung an und tippe dann pro Schlag auf den orangen Knopf.</p>
+    <p>Lege eine neue Sondierung an. Die App führt dich durch GPS-Referenzpunkt, Sondierpunkt und Startfoto, danach tippst du pro Schlag auf den orangen Knopf.</p>
     <div class="row" style="justify-content:center"><button class="pri" id="new0">Neue Sondierung</button><button id="demo">Beispiel laden</button></div>
   </div>
 </section>
 
 <main id="app" style="display:none">
+<nav class="tabs" role="tablist" aria-label="Bereiche">
+  <button role="tab" data-t="mess" id="t_mess">Messung</button>
+  <button role="tab" data-t="proj" id="t_proj"><span class="sm">Projekt</span><span class="lg">Projektdaten</span></button>
+  <button role="tab" data-t="plan" id="t_plan">Lageplan</button>
+  <button role="tab" data-t="foto" id="t_foto">Fotos <span class="cnt" id="phCnt"></span></button>
+  <button role="tab" data-t="exp" id="t_exp">Export</button>
+</nav>
+
+<!-- Messung -->
+<div class="tab" id="p_mess" role="tabpanel" aria-labelledby="t_mess">
 <section class="band top">
   <div class="card">
+    <div class="done" id="doneBox"><strong>Sondierung abgeschlossen.</strong> Die Aufnahme ist gesperrt. Für die nächste Sondierung oben „+ Neue Sondierung“ wählen. <button id="reopen">Wieder öffnen</button></div>
     <div class="read">
       <div><b id="rDepth">0,00</b><span>Tiefe in m</span></div>
       <div><b id="rN">0</b><span>Schläge im Abschnitt</span></div>
@@ -120,28 +158,17 @@ dialog::backdrop{background:#0008}
       <div><b id="rLast">–</b><span>s seit letztem Schlag</span></div>
       <div><b id="rPrev">–</b><span>N10 letzter Abschnitt</span></div>
     </div>
-    <button id="hit" aria-label="Schlag zählen"><span id="cdBar"></span><span>Schlag</span><span id="cdTxt" aria-live="off">Takt 20/min</span><small>Leertaste</small></button>
+    <button id="hit" aria-label="Schlag zählen"><span id="cdBar"></span><span id="hitL">Schlag</span><span id="cdTxt" aria-live="off">Takt 20/min</span><small>Leertaste</small></button>
     <div class="takt">
-      <label for="takt">Empfohlene Schlagfolge
+      <label for="takt">Schlagfolge
         <select id="takt"><option value="15">15/min (4,0 s)</option><option value="20" selected>20/min (3,0 s)</option><option value="25">25/min (2,4 s)</option><option value="30">30/min (2,0 s)</option></select>
       </label>
       <label><input type="checkbox" id="beep"> Taktton</label>
-      <button id="inc">Neigung messen</button>
-    </div>
-    <div class="tq" id="incBox">
-      <strong>Neigung der Führungsstange</strong>
-      <p class="hint" style="margin:4px 0 8px">Handy hochkant mit der langen Kante an die Führungsstange bzw. das herausragende Gestänge legen und ruhig halten.</p>
-      <div style="font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums" id="incV">–</div>
-      <p class="hint" id="incMsg" style="margin:4px 0 8px">Grenzen: über 2 % dokumentieren, über 5 % abbrechen (5.2).</p>
-      <div class="row" style="margin-top:0"><button class="pri" id="incS">In Kopfdaten übernehmen</button><button id="incX">Schließen</button></div>
+      <button id="beepT">Ton testen</button>
     </div>
     <div class="row">
       <button class="pri" id="mark">10 cm erreicht (Taste M)</button>
       <button id="undo">Rückgängig</button>
-    </div>
-    <div class="row">
-      <button id="phNow" style="flex:1 1 140px">Foto hinzufügen</button>
-      <button id="finish" style="flex:1 1 180px">Sondierung abschließen</button>
     </div>
     <div class="tq" id="tq">
       <strong id="tqT">Drehmoment bei 1,0 m</strong>
@@ -149,6 +176,18 @@ dialog::backdrop{background:#0008}
       <div class="row" style="margin-top:0"><input id="tqV" type="number" inputmode="decimal" min="0" step="5" placeholder="N·m" style="flex:1 1 120px;width:auto"><button class="pri" id="tqS">Speichern</button><button id="tqX">Später</button></div>
     </div>
     <div class="alerts" id="alerts"></div>
+    <div class="row">
+      <button id="inc">Neigung messen</button>
+      <button id="phNow">Foto</button>
+      <button id="finish">Sondierung abschließen</button>
+    </div>
+    <div class="tq" id="incBox">
+      <strong>Neigung der Führungsstange</strong>
+      <p class="hint" style="margin:4px 0 8px">Handy hochkant mit der langen Kante an die Führungsstange bzw. das herausragende Gestänge legen und ruhig halten.</p>
+      <div style="font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums" id="incV">–</div>
+      <p class="hint" id="incMsg" style="margin:4px 0 8px">Grenzen: über 2 % dokumentieren, über 5 % abbrechen (5.2).</p>
+      <div class="row" style="margin-top:0"><button class="pri" id="incS">In Projektdaten übernehmen</button><button id="incX">Schließen</button></div>
+    </div>
   </div>
   <div class="card">
     <h2>Rammdiagramm</h2>
@@ -156,15 +195,29 @@ dialog::backdrop{background:#0008}
     <p class="hint">Balken: N10 je 10 cm. Orange Punkte: Drehmoment in N·m (obere Achse).</p>
   </div>
 </section>
+</div>
 
+<!-- Projektdaten -->
+<div class="tab" id="p_proj" role="tabpanel" aria-labelledby="t_proj">
 <section class="band">
   <div class="card">
-    <h2>Kopfdaten und Abschluss</h2>
-    <div class="row" style="margin:0 0 12px"><button id="gps">Sondierpunkt einmessen (30 s GPS)</button><button id="refBtn">Referenzpunkt einmessen</button><span class="hint" id="gpsMsg" style="align-self:center;margin:0">Rechtswert und Hochwert in ETRS89 / UTM aus einer 30-s-Mittelung. Die Ansatzhöhe bitte nivellieren, GPS-Höhen sind zu ungenau.</span></div>
-    <div class="grid" id="head"></div>
+    <h2>Verortung</h2>
+    <div class="row" style="margin:0 0 6px"><button id="gps" class="pri">Sondierpunkt einmessen (30 s GPS)</button><button id="refBtn">Referenzpunkt einmessen</button></div>
+    <p class="hint" id="gpsMsg" style="margin:0 0 6px">Rechtswert und Hochwert in ETRS89 / UTM aus einer 30-s-Mittelung. Die Ansatzhöhe bitte nivellieren, GPS-Höhen sind zu ungenau.</p>
+    <div id="refList"></div>
   </div>
 </section>
+<section class="band">
+  <div class="card">
+    <h2>Projekt- und Kopfdaten</h2>
+    <div class="grid" id="head"></div>
+    <div class="row" style="margin-top:18px"><button id="del" class="dng">Sondierung löschen</button></div>
+  </div>
+</section>
+</div>
 
+<!-- Lageplan -->
+<div class="tab" id="p_plan" role="tabpanel" aria-labelledby="t_plan">
 <section class="band">
   <div class="card">
     <h2>Lageplan</h2>
@@ -189,44 +242,53 @@ dialog::backdrop{background:#0008}
     <div id="map" role="application" aria-label="Lageplan mit Sondierpunkten"></div>
   </div>
 </section>
+</div>
 
+<!-- Fotos -->
+<div class="tab" id="p_foto" role="tabpanel" aria-labelledby="t_foto">
 <section class="band">
   <div class="card">
     <h2>Fotos</h2>
     <div class="row" style="margin:0 0 12px">
       <select id="phTag" style="width:auto;min-width:170px" aria-label="Art des Fotos"><option>Zwischendurch</option><option>Anfang</option><option>Ende</option><option>Referenzpunkt</option><option>Spitze</option><option>Bohrgut / Boden</option></select>
       <button id="phAdd" class="pri">Foto aufnehmen oder wählen</button>
-      <button id="phAll">Alle Fotos herunterladen</button>
     </div>
     <p class="hint" id="phMsg" style="margin:0 0 10px">Fotos werden verkleinert und nur auf diesem Gerät gespeichert. Tiefe und Uhrzeit werden mitgeschrieben.</p>
     <div class="gal" id="gal"></div>
   </div>
 </section>
+</div>
 
+<!-- Export -->
+<div class="tab" id="p_exp" role="tabpanel" aria-labelledby="t_exp">
+<section class="band">
+  <div class="card">
+    <h2>Export</h2>
+    <div class="row" style="margin-top:0">
+      <button class="pri" id="csv">CSV herunterladen</button>
+      <button id="copy">CSV kopieren</button>
+      <button id="phAll">Alle Fotos herunterladen</button>
+    </div>
+    <p class="hint" id="msg"></p>
+    <p class="hint">Die Daten liegen nur auf diesem Gerät. Nach jedem Einsatz CSV und Fotos sichern.</p>
+  </div>
+</section>
 <section class="band">
   <div class="card">
     <h2>Messprotokoll</h2>
     <div class="scroll"><table id="tbl"><thead><tr><th>Tiefe bis m</th><th>N10</th><th>Dauer s</th><th>Schläge/min</th><th>Drehmoment N·m</th><th>Hinweis</th></tr></thead><tbody></tbody></table></div>
   </div>
 </section>
-
 <section class="band">
   <div class="card">
     <h2>Unterbrechungen über 5 min</h2>
     <div id="pauses"></div>
   </div>
 </section>
-
 <section class="band" style="padding-bottom:48px">
-  <div class="row">
-    <button class="pri" id="csv">CSV herunterladen</button>
-    <button id="copy">CSV kopieren</button>
-    <button id="new">Neue Sondierung</button>
-    <button id="del">Sondierung löschen</button>
-  </div>
-  <p class="hint" id="msg"></p>
   <p class="hint"><span id="offl"></span> Prototyp. Aufzeichnung nach DIN EN ISO 22476-2:2012-03 (5.2, 5.3, 7.1.2). N10 wird unkorrigiert gespeichert; Zeitstempel je Schlag erlauben die Kontrolle der Schlagfolge.</p>
 </section>
+</div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -292,10 +354,35 @@ const setSync=t=>$('sync').textContent=t;
 
 // rendering
 function renderList(){
-  $('list').innerHTML=all.map(s=>`<button data-id="${esc(s.id)}" class="${cur&&s.id===cur.id?'on':''}">Nr. ${esc(s.head.nr||'?')}${s.head.ort?' · '+esc(s.head.ort):''} · ${fmt(calc(s).depth,1)} m</button>`).join('');
+  $('pick').innerHTML=all.map(s=>`<option value="${esc(s.id)}"${cur&&s.id===cur.id?' selected':''}>Nr. ${esc(s.head.nr||'?')}${s.head.ort?' · '+esc(s.head.ort):''} · ${fmt(calc(s).depth,1)} m${s.done?' · abgeschlossen':''}</option>`).join('');
+  $('pickBox').style.display=all.length?'':'none';
   $('emptyBox').style.display=all.length?'none':'';
   $('app').style.display=cur?'':'none';
+  if(cur){
+    const lk=!!cur.done;$('p_mess').classList.toggle('locked',lk);
+    ['mark','undo','inc','tqS'].forEach(id=>$(id).disabled=lk);
+    $('hitL').textContent=lk?'Abgeschlossen':'Schlag';
+    $('finish').textContent=lk?'Abschlussdaten ändern':'Sondierung abschließen';
+    const n=(cur.photos||[]).length;$('phCnt').textContent=n?n:'';
+  }
 }
+// Reiter
+const TABK='dpl-tab-v1';
+let tab='mess';try{tab=localStorage.getItem(TABK)||'mess'}catch(e){}
+function showTab(t){
+  if(!$('p_'+t))t='mess';tab=t;try{localStorage.setItem(TABK,t)}catch(e){}
+  document.querySelectorAll('.tabs [role=tab]').forEach(b=>{const on=b.dataset.t===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
+  document.querySelectorAll('.tab').forEach(p=>p.classList.toggle('on',p.id==='p_'+t));
+  if(t==='mess')draw();
+  if(t==='plan')setTimeout(()=>{try{lmap?.invalidateSize();drawMarkers();if(lmap&&!plan&&cur?.geo)lmap.setView([cur.geo.lat,cur.geo.lon],Math.max(lmap.getZoom(),17))}catch(e){}},30);
+  window.scrollTo({top:0});
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.t)});
+document.querySelector('.tabs').addEventListener('keydown',e=>{
+  if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+  const bs=[...document.querySelectorAll('.tabs [role=tab]')],i=bs.findIndex(b=>b.dataset.t===tab);
+  const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];showTab(n.dataset.t);n.focus();e.preventDefault();
+});
 function renderHead(){
   $('head').innerHTML=HEAD.map(([k,l,t])=>{
     const v=esc(cur.head[k]??'');
@@ -340,6 +427,7 @@ function render(){
   $('pauses').innerHTML=c.pauses.length?c.pauses.map(p=>`<div class="row" style="align-items:end"><div style="flex:1 1 220px">Bei ${fmt(p.depth)} m, ${new Date(p.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr, Dauer ${Math.round(p.dur/60000)} min</div><label style="flex:2 1 220px">Grund / Gestängewechsel<input data-pr="${p.i}" value="${esc(cur.reasons[p.i]||'')}"></label></div>`).join(''):'<p class="hint" style="margin:0">Keine. Pausen über 5 min zwischen zwei Schlägen werden automatisch erfasst (5.3).</p>';
   draw();renderList();
   if(typeof drawMarkers==='function')drawMarkers();
+  renderRefs();
 }
 function tick(){
   if(!cur)return;const b=cur.blows;
@@ -357,15 +445,26 @@ try{const t=JSON.parse(localStorage.getItem(TK)||'{}');if([15,20,25,30].includes
 $('takt').value=String(takt);$('beep').checked=beepOn;
 const saveTakt=()=>{try{localStorage.setItem(TK,JSON.stringify({takt,beep:beepOn}))}catch(e){}};
 $('takt').onchange=e=>{takt=Number(e.target.value);saveTakt()};
-const audio=()=>{if(!beepOn)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}};
-$('beep').onchange=e=>{beepOn=e.target.checked;saveTakt();audio()};
+const audio=()=>{ // Audio nur innerhalb einer echten Nutzergeste freischalten (Loslassen, Klick, Taste)
+  if(!beepOn)return;
+  try{
+    if(navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){} // iOS 17+: auch bei Lautlos-Schalter hörbar
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state!=='running')ac.resume();
+    if(!ac._ok){const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0);ac._ok=1}
+  }catch(e){ac=null}
+};
+['pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,audio,{capture:true,passive:true}));
+$('beep').onchange=e=>{beepOn=e.target.checked;saveTakt();audio();if(beepOn)setTimeout(beep,60)};
+$('beepT').onclick=()=>{if(!beepOn){beepOn=true;$('beep').checked=true;saveTakt()}audio();setTimeout(beep,60)};
 function beep(){
-  if(!beepOn||!ac)return;
-  try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1200;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.08);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.09)}catch(e){}
+  if(!beepOn||!ac||ac.state!=='running')return;
+  try{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=1000;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)}catch(e){}
+  if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
 }
 function cd(){
   requestAnimationFrame(cd);
-  if(!cur)return;
+  if(!cur||cur.done){if(cur){$('cdTxt').textContent='Aufnahme gesperrt';$('hit').classList.remove('now','late')}return}
   const h=$('hit'),bar=$('cdBar'),txt=$('cdTxt'),b=cur.blows,T=60000/takt;
   const lb=b[b.length-1],el=lb?Date.now()-lb:Infinity;
   if(!lb||el>60000){bar.style.width='0';h.classList.remove('now','late');txt.textContent=`Takt ${takt}/min`;return}
@@ -408,7 +507,7 @@ const ro=new ResizeObserver(draw);ro.observe(svg);
 
 // actions
 function hit(){
-  if(!cur)return;
+  if(!cur||cur.done)return;
   const now=Date.now(),lb=cur.blows[cur.blows.length-1];
   if(lb&&now-lb<250)return; // Doppeltipp-Schutz
   cur.blows.push(now);
@@ -417,14 +516,14 @@ function hit(){
   touch();render();
 }
 function mark(){
-  if(!cur)return;
+  if(!cur||cur.done)return;
   cur.marks.push(cur.blows.length);
   const d=calc(cur).depth,m=Math.round(d);
   if(Math.abs(d-m)<1e-6&&m>0)askTq(m);
   touch();render();
 }
 function undo(){
-  if(!cur)return;
+  if(!cur||cur.done)return;
   const lm=cur.marks[cur.marks.length-1];
   if(cur.marks.length&&lm===cur.blows.length)cur.marks.pop();
   else if(cur.blows.length)cur.blows.pop();
@@ -454,7 +553,7 @@ $('hit').addEventListener('pointerdown',e=>{e.preventDefault();hit()});
 $('hit').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hit()}});
 $('mark').onclick=mark;$('undo').onclick=undo;
 document.addEventListener('keydown',e=>{
-  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dlg').open)return;
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dlg').open||$('wiz').open||tab!=='mess')return;
   if(e.code==='Space'){e.preventDefault();hit()}
   else if(e.key==='m'||e.key==='M'){e.preventDefault();mark()}
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}
@@ -471,8 +570,9 @@ $('head').addEventListener('input',e=>{
   touch();render();
 });
 $('pauses').addEventListener('input',e=>{const i=e.target.dataset.pr;if(i){cur.reasons[i]=e.target.value;touch()}});
-$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(b.dataset.id)});
-const nw=()=>{const s=mk();all.unshift(s);select(s.id);touch();openWiz(["ref","pos","photo:Anfang"])};
+$('pick').onchange=e=>select(e.target.value);
+$('reopen').onclick=async()=>{if(!cur||!await ask('Sondierung wieder öffnen und weiter aufnehmen?'))return;cur.done=false;touch();render()};
+const nw=()=>{const s=mk();all.unshift(s);select(s.id);showTab('mess');touch();openWiz(["ref","pos","photo:Anfang"])};
 $('new').onclick=nw;$('new0').onclick=nw;
 $('demo').onclick=()=>{
   const s=mk();s.head={...s.head,projekt:'Beispiel (Musterdaten)',ort:'Musterfläche',geraet:'DPL 10 kg',dVor:'35,7',neigung:'1',gw:'1,6'};
@@ -512,23 +612,44 @@ function utm(lat,lon,zf){
 }
 const gm=t=>$('gpsMsg').textContent=t;
 // GPS-Mittelung: alle Positionen über die Messdauer sammeln, nach Genauigkeit gewichtet mitteln
-const GPS_S=30;
+const GPS_S=30,GPS_WARM=90;
+// Zwei Phasen: erst auf ein brauchbares Signal warten (kalter GPS-Empfänger liefert anfangs oft >50 m),
+// dann 30 s lang sammeln und nach Genauigkeit gewichtet mitteln.
 function avgGPS(sec,onp){
   let stop=()=>{};
   const p=new Promise((ok,no)=>{
-    if(!navigator.geolocation){no(new Error('GPS ist in diesem Browser nicht verfügbar.'));return}
-    const fx=[],t0=Date.now();let last=null,done=false;
-    const id=navigator.geolocation.watchPosition(pos=>{last=pos.coords.accuracy;if(pos.coords.accuracy<=50)fx.push({lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy})},
-      e=>{if(e.code===1){end();no(new Error('Standortzugriff abgelehnt. In der Claude-Ansicht ist GPS gesperrt, auf GitHub Pages im Browser erlauben.'))}},
-      {enableHighAccuracy:true,maximumAge:0,timeout:60000});
-    const iv=setInterval(()=>{const el=(Date.now()-t0)/1000;onp(el,fx.length,last);if(el>=sec)fin()},250);
-    function end(){if(done)return;done=true;clearInterval(iv);navigator.geolocation.clearWatch(id)}
-    function fin(){end();if(!fx.length){no(new Error('Keine brauchbaren GPS-Positionen (Genauigkeit schlechter als 50 m).'));return}
-      let sw=0,la=0,lo=0;fx.forEach(f=>{const w=1/(f.acc*f.acc);sw+=w;la+=w*f.lat;lo+=w*f.lon});la/=sw;lo/=sw;
-      const u=utm(la,lo),pts=fx.map(f=>utm(f.lat,f.lon,u.zone));
+    const G=navigator.geolocation;
+    if(!G){no(new Error('GPS ist in diesem Browser nicht verfügbar.'));return}
+    const fx=[],t0=Date.now();let t1=null,last=null,note='',done=false,best=Infinity;
+    const take=pos=>{
+      const c=pos.coords;last=c.accuracy;note='';best=Math.min(best,c.accuracy);
+      if(t1===null&&(c.accuracy<=30||(Date.now()-t0>25000&&c.accuracy<=100)))t1=Date.now();
+      if(t1!==null)fx.push({lat:c.latitude,lon:c.longitude,acc:c.accuracy,t:Date.now()});
+    };
+    const err=e=>{
+      if(e.code===1){end();no(new Error(window.claude?.use?'In der Claude-Ansicht ist GPS gesperrt. Bitte die App über GitHub Pages öffnen.':'Standortzugriff abgelehnt. iPhone: Einstellungen › Datenschutz › Ortungsdienste einschalten und für Safari-Websites „Beim Verwenden“ erlauben. Android: Standort für Chrome erlauben.'));return}
+      note=e.code===3?'Noch kein Signal, weiter warten …':'Position gerade nicht bestimmbar, weiter warten …';
+    };
+    const opt={enableHighAccuracy:true,maximumAge:0,timeout:15000};
+    const id=G.watchPosition(take,err,opt);
+    G.getCurrentPosition(take,err,opt);
+    // iOS liefert im Stand oft keine neuen Positionen: zusätzlich alle 3 s nachfragen
+    const poll=setInterval(()=>G.getCurrentPosition(take,()=>{},opt),3000);
+    const iv=setInterval(()=>{
+      const now=Date.now();
+      if(t1===null){onp({phase:'warm',el:(now-t0)/1000,n:0,acc:last,note});if(now-t0>GPS_WARM*1000)fin();return}
+      const el=(now-t1)/1000;onp({phase:'meas',el,n:fx.length,acc:last,note});if(el>=sec)fin();
+    },250);
+    function end(){if(done)return;done=true;clearInterval(iv);clearInterval(poll);G.clearWatch(id)}
+    function fin(){
+      end();
+      const lim=Math.min(50,Math.max(10,best*2)),use=fx.filter(f=>f.acc<=lim);
+      if(!use.length){no(new Error(best<Infinity?`GPS zu ungenau (beste Genauigkeit ±${Math.round(best)} m). Freien Himmel suchen, kurz warten und wiederholen.`:'Kein GPS-Signal erhalten. Ortungsdienste prüfen, unter freiem Himmel wiederholen.'));return}
+      let sw=0,la=0,lo=0;use.forEach(f=>{const w=1/(f.acc*f.acc);sw+=w;la+=w*f.lat;lo+=w*f.lon});la/=sw;lo/=sw;
+      const u=utm(la,lo),pts=use.map(f=>utm(f.lat,f.lon,u.zone));
       const sd=Math.sqrt(pts.reduce((s,q)=>s+(q.E-u.E)**2+(q.N-u.N)**2,0)/pts.length);
-      const acc=fx.reduce((s,f)=>s+f.acc,0)/fx.length;
-      ok({lat:la,lon:lo,E:u.E,N:u.N,zone:u.zone,n:fx.length,sd,acc,dur:Math.round((Date.now()-t0)/1000),t:Date.now()});
+      const acc=use.reduce((s,f)=>s+f.acc,0)/use.length;
+      ok({lat:la,lon:lo,E:u.E,N:u.N,zone:u.zone,n:use.length,sd,acc,dur:Math.round((Date.now()-(t1??t0))/1000),t:Date.now()});
     }
     stop=fin;
   });
@@ -564,17 +685,22 @@ function step(){
       <label>Grundwasser m u. Ansatz<input id="wW" inputmode="decimal" value="${esc(cur.head.gw||'')}"></label>
       <label>Spitzen-Ø nach Versuch mm<input id="wD" inputmode="decimal" value="${esc(cur.head.dNach||'')}"></label>
       <label>Verfüllung<input id="wV" value="${esc(cur.head.verf||'')}"></label></div>
-      <div class="row"><button class="pri" id="wOk">Speichern und weiter</button><button id="wSkip">Überspringen</button></div>`;
-    $('wOk').onclick=()=>{cur.head.grund=$('wG').value;cur.head.gw=$('wW').value;cur.head.dNach=$('wD').value;cur.head.verf=$('wV').value;renderHead();touch();nextStep()};
-    $('wSkip').onclick=nextStep;
+      <p class="hint">Danach ist die Aufnahme gesperrt, damit nicht versehentlich weitergezählt wird. Die nächste Sondierung legst du selbst über „+ Neue Sondierung“ an.</p>
+      <div class="row"><button class="pri" id="wOk">Abschließen</button><button id="wSkip">Zurück zur Messung</button></div>`;
+    $('wOk').onclick=()=>{cur.head.grund=$('wG').value;cur.head.gw=$('wW').value;cur.head.dNach=$('wD').value;cur.head.verf=$('wV').value;cur.done=true;cur.doneT=Date.now();renderHead();touch();render();nextStep()};
+    $('wSkip').onclick=closeWiz;
   }
 }
 function measure(ref){
   const name=ref?($('wName').value.trim()||'Referenzpunkt '+(allRefs().length+1)):'';
   wb().innerHTML=hdr(ref?'GPS-Referenzpunkt':'Sondierpunkt einmessen')+`<p>${ref?esc(name)+': ':''}Ruhig stehen bleiben …</p>
-    <div class="big" id="wT">${GPS_S} s</div><div class="prog"><i id="wP"></i></div><p class="hint" id="wI">Warte auf GPS …</p>
+    <div class="big" id="wT">GPS …</div><div class="prog"><i id="wP"></i></div><p class="hint" id="wI">Warte auf GPS-Signal. Beim ersten Mal fragt das Handy nach der Erlaubnis für den Standort.</p>
     <div class="row"><button id="wStop">Vorzeitig beenden</button><button id="wAb">Abbrechen</button></div>`;
-  run=avgGPS(GPS_S,(el,n,acc)=>{const l=$('wT');if(!l)return;l.textContent=Math.max(0,Math.ceil(GPS_S-el))+' s';$('wP').style.width=Math.min(100,el/GPS_S*100)+'%';$('wI').textContent=`${n} Positionen${acc!=null?`, aktuell ±${Math.round(acc)} m`:''}`});
+  run=avgGPS(GPS_S,s=>{
+    const l=$('wT');if(!l)return;const a=s.acc!=null?`aktuell ±${Math.round(s.acc)} m`:'noch keine Position';
+    if(s.phase==='warm'){l.textContent='Signal suchen';$('wP').style.width='0';$('wI').textContent=`${s.note||'Warte auf genaues GPS-Signal'} (${Math.round(s.el)} s, ${a}). Die 30 s starten, sobald die Genauigkeit reicht.`;return}
+    l.textContent=Math.max(0,Math.ceil(GPS_S-s.el))+' s';$('wP').style.width=Math.min(100,s.el/GPS_S*100)+'%';$('wI').textContent=`${s.n} Positionen, ${a}${s.note?' · '+s.note:''}`;
+  });
   $('wStop').onclick=()=>run&&run.stop();
   $('wAb').onclick=()=>{const r=run;run=null;r&&r.stop();step()};
   const me=run;
@@ -670,6 +796,12 @@ $('inc').onclick=async()=>{
 };
 $('incS').onclick=()=>{if(incPct==null||!cur)return;cur.head.neigung=fmt(incPct,1);renderHead();touch();render();stopInc()};
 $('incX').onclick=stopInc;
+
+function renderRefs(){
+  const r=cur?.refs||[];
+  $('refList').innerHTML=r.length?'<div class="refs">'+r.map(x=>`<div><b>${esc(x.name)}</b><span>E ${Math.round(x.E)} · N ${Math.round(x.N)} · ±${fmt(x.acc,1)} m · ${x.n} Pos.</span><button data-rx="${esc(x.id)}">Löschen</button></div>`).join('')+'</div>':'<p class="hint" style="margin:0">Noch kein Referenzpunkt. Am besten zu Beginn einen im Drohnenbild gut erkennbaren Punkt einmessen.</p>';
+}
+$('refList').addEventListener('click',async e=>{const id=e.target.dataset?.rx;if(!id||!await ask('Referenzpunkt löschen?'))return;cur.refs=cur.refs.filter(r=>r.id!==id);touch();render()});
 
 // ---------- Lageplan ----------
 function num(v){return parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'))}
@@ -819,6 +951,7 @@ async function initPlan(){
 
 // boot
 all=loadLocal();
+showTab(tab);
 select(all[0]?.id);
 if(!all.length)renderList();
 // Offline-Start über Service Worker (nur auf GitHub Pages, nicht in der Claude-Ansicht)

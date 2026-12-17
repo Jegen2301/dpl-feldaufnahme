@@ -2,7 +2,7 @@
 // App-Dateien: zuerst Netz (damit Updates ankommen), ohne Netz aus dem Speicher.
 // Bibliotheken und Schriften: aus dem Speicher, sonst Netz.
 // Kartenkacheln werden nicht gespeichert (nur online, provisorisch).
-const VER = 'dpl-v1';
+const VER = 'dpl-v2';
 const APP = ['./', './index.html', './manifest.json', './icon.svg'];
 const LIB = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
