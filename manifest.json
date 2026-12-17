@@ -1,0 +1,15 @@
+{
+  "name": "DPL Feldaufnahme",
+  "short_name": "DPL",
+  "description": "Feldaufnahme leichter Rammsondierungen nach DIN EN ISO 22476-2",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0e10",
+  "theme_color": "#ff4f00",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

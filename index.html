@@ -7,6 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DPL">
 <meta name="theme-color" content="#ff4f00">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>DPL Feldaufnahme</title>
 <meta name="claude:search" content="Feld-App zur Aufnahme leichter Rammsondierungen (DPL) nach DIN EN ISO 22476-2. Pro Schlag tippt man auf einen großen Knopf, in dem ein Countdown den empfohlenen Takt (15–30 Schläge/min) vorgibt, optional mit Taktton; man schließt jeweils 10 cm ab und erhält N10, Schlagfolge, Unterbrechungen, Drehmoment je Meter und ein live gezeichnetes Rammdiagramm. Auf dem Handy übernimmt sie die GPS-Position als UTM-Koordinaten und misst die Neigung des Gestänges über den Lagesensor. Ein geführter Ablauf fordert zu Beginn eine 30-s-GPS-Mittelung auf einem gut erkennbaren Referenzpunkt, misst den Sondierpunkt ein und fragt Fotos am Anfang und Ende ab; Fotos sind auch zwischendurch möglich. Ein Lageplan verortet ein Drohnenbild über Worlddatei oder Passpunkte und markiert alle Sondierpunkte, ersatzweise auf einer provisorischen Online-Karte. Optik eines Messinstruments in Aluminium, Schwarz und Orange, Export als CSV. Auch: Rammsondierungsprotokoll, Schlagzähler, Sondierprotokoll.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -223,7 +225,7 @@ dialog::backdrop{background:#0008}
     <button id="del">Sondierung löschen</button>
   </div>
   <p class="hint" id="msg"></p>
-  <p class="hint">Prototyp. Aufzeichnung nach DIN EN ISO 22476-2:2012-03 (5.2, 5.3, 7.1.2). N10 wird unkorrigiert gespeichert; Zeitstempel je Schlag erlauben die Kontrolle der Schlagfolge.</p>
+  <p class="hint"><span id="offl"></span> Prototyp. Aufzeichnung nach DIN EN ISO 22476-2:2012-03 (5.2, 5.3, 7.1.2). N10 wird unkorrigiert gespeichert; Zeitstempel je Schlag erlauben die Kontrolle der Schlagfolge.</p>
 </section>
 </main>
 
@@ -819,6 +821,11 @@ async function initPlan(){
 all=loadLocal();
 select(all[0]?.id);
 if(!all.length)renderList();
+// Offline-Start über Service Worker (nur auf GitHub Pages, nicht in der Claude-Ansicht)
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude?.use){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{document.getElementById('offl').textContent='Offline-Start eingerichtet.'}).catch(()=>{});
+}
+const onl=()=>{const o=document.getElementById('offl');if(!navigator.onLine&&o)o.textContent='Ohne Netz: Aufnahme, Fotos und Drohnenbild gehen, Online-Karte nicht.'};addEventListener('offline',onl);onl();
 setSync('Nur auf diesem Gerät gespeichert');
 initPlan();
 (async()=>{
