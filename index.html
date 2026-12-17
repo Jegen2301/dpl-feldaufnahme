@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DPL">
+<meta name="theme-color" content="#ff4f00">
+<title>DPL Feldaufnahme</title>
+<meta name="claude:search" content="Feld-App zur Aufnahme leichter Rammsondierungen (DPL) nach DIN EN ISO 22476-2. Pro Schlag tippt man auf einen großen Knopf, in dem ein Countdown den empfohlenen Takt (15–30 Schläge/min) vorgibt, optional mit Taktton; man schließt jeweils 10 cm ab und erhält N10, Schlagfolge, Unterbrechungen, Drehmoment je Meter und ein live gezeichnetes Rammdiagramm. Optik eines Messinstruments in Aluminium, Schwarz und Orange, Export als CSV. Auch: Rammsondierungsprotokoll, Schlagzähler, Sondierprotokoll.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1e2023);--ink:light-dark(#0d0e10,#eceef0);--mute:light-dark(#5b6068,#9aa0a8);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d6b3a,#7fd8a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:18px max(4vw,16px);max-width:1240px;margin:0 auto}
+header.band{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding-bottom:6px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:20px;margin:0 0 10px;font-weight:700}
+.st{font-size:14px;color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.read div{border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{display:block;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}
+.read span{font-size:13px;color:var(--mute)}
+#hit{width:100%;height:clamp(150px,26vh,230px);border:0;border-radius:18px;background:var(--acc);color:#fff;font:700 clamp(30px,6vw,46px) Geist,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 0 #b33700;user-select:none;-webkit-user-select:none}
+#hit:active{transform:translateY(4px);box-shadow:0 2px 0 #b33700}
+#hit{position:relative;overflow:hidden}
+#hit>*{position:relative}
+#hit small{display:block;font-size:15px;font-weight:500;opacity:.9}
+#hit #cdBar{position:absolute;left:0;top:0;bottom:0;width:0;background:#b33700;opacity:.55;border-radius:inherit}
+#hit #cdTxt{display:block;font-size:clamp(18px,3.4vw,24px);font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+#hit.now{background:#ff6a26}
+#hit.late{background:#c23a00}
+.takt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
+.takt select{width:auto;min-width:120px}
+.takt label{display:flex;align-items:center;gap:6px;color:var(--mute)}
+.takt input[type=checkbox]{width:22px;min-height:22px;height:22px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:500 16px Geist,system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#mark{flex:1 1 200px;font-size:20px;font-weight:700}
+.alerts{margin-top:12px;display:grid;gap:6px}
+.al{padding:8px 12px;border-radius:10px;font-size:15px;border:1px solid var(--line)}
+.al.w{border-color:var(--warn);color:var(--warn)}.al.o{color:var(--ok);border-color:var(--ok)}
+.tq{margin-top:12px;padding:12px;border:2px solid var(--acc);border-radius:12px;display:none}
+.tq.on{display:block}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select,textarea{font:16px Geist,system-ui,sans-serif;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+#chart{width:100%;height:clamp(360px,62vh,620px);display:block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-size:14px;white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+td.w{color:var(--warn);font-weight:700}
+.list{display:flex;flex-wrap:wrap;gap:8px}
+.list button.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.empty{text-align:center;padding:40px 16px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
+dialog::backdrop{background:#0008}
+@media(prefers-reduced-motion:reduce){#hit:active{transform:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>DPL Feldaufnahme</h1>
+  <div class="st" id="sync">Speicher wird verbunden …</div>
+</header>
+
+<section class="band" style="padding-top:6px">
+  <div class="list" id="list"></div>
+</section>
+
+<section class="band" id="emptyBox" style="display:none">
+  <div class="card empty">
+    <h2>Noch keine Sondierung</h2>
+    <p>Lege eine neue Sondierung an und tippe dann pro Schlag auf den orangen Knopf.</p>
+    <div class="row" style="justify-content:center"><button class="pri" id="new0">Neue Sondierung</button><button id="demo">Beispiel laden</button></div>
+  </div>
+</section>
+
+<main id="app" style="display:none">
+<section class="band top">
+  <div class="card">
+    <div class="read">
+      <div><b id="rDepth">0,00</b><span>Tiefe in m</span></div>
+      <div><b id="rN">0</b><span>Schläge im Abschnitt</span></div>
+      <div><b id="rRate">–</b><span>Schläge/min (Soll 15–30)</span></div>
+      <div><b id="rTotal">0</b><span>Schläge gesamt</span></div>
+      <div><b id="rLast">–</b><span>s seit letztem Schlag</span></div>
+      <div><b id="rPrev">–</b><span>N10 letzter Abschnitt</span></div>
+    </div>
+    <button id="hit" aria-label="Schlag zählen"><span id="cdBar"></span><span>Schlag</span><span id="cdTxt" aria-live="off">Takt 20/min</span><small>Leertaste</small></button>
+    <div class="takt">
+      <label for="takt">Empfohlene Schlagfolge
+        <select id="takt"><option value="15">15/min (4,0 s)</option><option value="20" selected>20/min (3,0 s)</option><option value="25">25/min (2,4 s)</option><option value="30">30/min (2,0 s)</option></select>
+      </label>
+      <label><input type="checkbox" id="beep"> Taktton</label>
+    </div>
+    <div class="row">
+      <button class="pri" id="mark">10 cm erreicht (Taste M)</button>
+      <button id="undo">Rückgängig</button>
+    </div>
+    <div class="tq" id="tq">
+      <strong id="tqT">Drehmoment bei 1,0 m</strong>
+      <p class="hint" style="margin:4px 0 8px">Gestänge 1,5 Umdrehungen oder bis zum Maximum drehen, Höchstwert eintragen (5.3).</p>
+      <div class="row" style="margin-top:0"><input id="tqV" type="number" inputmode="decimal" min="0" step="5" placeholder="N·m" style="flex:1 1 120px;width:auto"><button class="pri" id="tqS">Speichern</button><button id="tqX">Später</button></div>
+    </div>
+    <div class="alerts" id="alerts"></div>
+  </div>
+  <div class="card">
+    <h2>Rammdiagramm</h2>
+    <svg id="chart" role="img" aria-label="Rammdiagramm: N10 über der Tiefe, Drehmoment je Meter"></svg>
+    <p class="hint">Balken: N10 je 10 cm. Orange Punkte: Drehmoment in N·m (obere Achse).</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="card">
+    <h2>Kopfdaten und Abschluss</h2>
+    <div class="grid" id="head"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="card">
+    <h2>Messprotokoll</h2>
+    <div class="scroll"><table id="tbl"><thead><tr><th>Tiefe bis m</th><th>N10</th><th>Dauer s</th><th>Schläge/min</th><th>Drehmoment N·m</th><th>Hinweis</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="card">
+    <h2>Unterbrechungen über 5 min</h2>
+    <div id="pauses"></div>
+  </div>
+</section>
+
+<section class="band" style="padding-bottom:48px">
+  <div class="row">
+    <button class="pri" id="csv">CSV herunterladen</button>
+    <button id="copy">CSV kopieren</button>
+    <button id="new">Neue Sondierung</button>
+    <button id="del">Sondierung löschen</button>
+  </div>
+  <p class="hint" id="msg"></p>
+  <p class="hint">Prototyp. Aufzeichnung nach DIN EN ISO 22476-2:2012-03 (5.2, 5.3, 7.1.2). N10 wird unkorrigiert gespeichert; Zeitstempel je Schlag erlauben die Kontrolle der Schlagfolge.</p>
+</section>
+</main>
+
+<dialog id="dlg"><p id="dlgT"></p><div class="row" style="justify-content:flex-end"><button id="dlgN">Abbrechen</button><button class="pri" id="dlgY">OK</button></div></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace('.',',');
+const LS='dpl-feld-v1';
+const PAUSE=300000;
+const HEAD=[
+ ['projekt','Projekt / Auftrag'],['nr','Sondierung Nr.'],['auftraggeber','Auftraggeber'],['ort','Ort / Lage'],
+ ['x','x-Koordinate'],['y','y-Koordinate'],['z','Ansatzhöhe m NHN'],['datum','Datum','date'],
+ ['geraet','Gerät (Hersteller, Nr.)'],['spitze','Spitze','sel:verloren|fest'],['amboss','Amboss','sel:fest|aufgesteckt'],['gestaenge','Gestänge','sel:hohl|massiv'],
+ ['dVor','Spitzen-Ø vor Versuch mm','num'],['dNach','Spitzen-Ø nach Versuch mm','num'],['start','Vorbohrtiefe / Ansatz m','num'],['neigung','Neigung %','num'],
+ ['wetter','Wetter'],['gw','Grundwasser m u. Ansatz','num'],['grund','Grund für Versuchsende','sel:|Zieltiefe erreicht|N10 > 100|N10 > 50 über 1 m|Neigung > 5 %|Hindernis|Sonstiges'],['verf','Verfüllung'],
+ ['person','Versuchsdurchführender'],['notiz','Besonderheiten','area']
+];
+let all=[],cur=null,db=null,uid=null,writing={},dirty={},tqDepth=null;
+
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const mk=()=>({id:'s'+Date.now(),upd:Date.now(),head:{nr:String(all.length+1),datum:today(),spitze:'verloren',amboss:'fest',gestaenge:'hohl',start:'0'},blows:[],marks:[],torque:{},reasons:{}});
+
+// derived values
+function calc(s){
+  const st=parseFloat(String(s.head.start||'0').replace(',','.'))||0;
+  const iv=[];let prev=0;
+  s.marks.forEach((m,i)=>{
+    const b=s.blows.slice(prev,m);
+    const dur=b.length>1?(b[b.length-1]-b[0])/1000:0;
+    iv.push({to:st+(i+1)*0.1,n:m-prev,dur,rate:b.length>2&&dur>0?(b.length-1)/dur*60:null,first:prev,last:m});
+    prev=m;
+  });
+  const open=s.blows.length-prev;
+  const pauses=[];
+  for(let i=1;i<s.blows.length;i++){const g=s.blows[i]-s.blows[i-1];if(g>PAUSE){const k=s.marks.filter(m=>m<i).length;pauses.push({i,t:s.blows[i-1],dur:g,depth:st+k*0.1})}}
+  return {st,iv,open,depth:st+s.marks.length*0.1,pauses};
+}
+function liveRate(s){
+  const b=s.blows,n=b.length;if(n<4||Date.now()-b[n-1]>60000)return null;
+  const w=[];for(let i=n-1;i>0&&w.length<10;i--){const g=b[i]-b[i-1];if(g>60000)break;w.push(g)}
+  if(w.length<3)return null;return 60000/(w.reduce((a,c)=>a+c,0)/w.length);
+}
+
+// storage
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(all))}catch(e){}}
+function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LS)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+let tm=null;
+function touch(){cur.upd=Date.now();saveLocal();clearTimeout(tm);const s=cur;tm=setTimeout(()=>push(s),1200)}
+async function push(s){
+  if(!db||!uid)return;
+  if(writing[s.id]){dirty[s.id]=1;return}
+  writing[s.id]=1;
+  try{await db.doc('data/users/'+uid+'/'+s.id).set(JSON.parse(JSON.stringify(s)));setSync('Gespeichert in Claude · '+new Date().toLocaleTimeString('de-DE'))}
+  catch(e){setSync('Speichern fehlgeschlagen, lokal gesichert')}
+  writing[s.id]=0;if(dirty[s.id]){dirty[s.id]=0;push(s)}
+}
+const setSync=t=>$('sync').textContent=t;
+
+// rendering
+function renderList(){
+  $('list').innerHTML=all.map(s=>`<button data-id="${esc(s.id)}" class="${cur&&s.id===cur.id?'on':''}">Nr. ${esc(s.head.nr||'?')}${s.head.ort?' · '+esc(s.head.ort):''} · ${fmt(calc(s).depth,1)} m</button>`).join('');
+  $('emptyBox').style.display=all.length?'none':'';
+  $('app').style.display=cur?'':'none';
+}
+function renderHead(){
+  $('head').innerHTML=HEAD.map(([k,l,t])=>{
+    const v=esc(cur.head[k]??'');
+    if(t&&t.startsWith('sel:'))return `<label>${l}<select id="h_${k}">${t.slice(4).split('|').map(o=>`<option${o===cur.head[k]?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+    if(t==='area')return `<label style="grid-column:1/-1">${l}<textarea id="h_${k}" rows="2">${v}</textarea></label>`;
+    return `<label>${l}<input id="h_${k}" ${t==='num'?'inputmode="decimal"':''} type="${t==='date'?'date':'text'}" value="${v}"></label>`;
+  }).join('');
+}
+function render(){
+  if(!cur){renderList();return}
+  const c=calc(cur),b=cur.blows;
+  $('rDepth').textContent=fmt(c.depth);
+  $('rN').textContent=c.open;
+  const r=liveRate(cur);
+  $('rRate').textContent=r?Math.round(r):'–';
+  $('rRate').style.color=r&&(r<15||r>30)?'var(--warn)':'';
+  $('rTotal').textContent=b.length;
+  $('rPrev').textContent=c.iv.length?c.iv[c.iv.length-1].n:'–';
+  tick();
+  // alerts
+  const al=[],ns=c.iv.map(x=>x.n);
+  const last10=ns.slice(-10);
+  if(c.open>100||ns.slice(-1)[0]>100)al.push(['w','N10 über 100: Versuch sollte beendet werden (5.3).']);
+  else if(last10.length===10&&last10.every(n=>n>50))al.push(['w','N10 über 1 m durchgehend über 50: Versuch sollte beendet werden (5.3).']);
+  if(c.open>=50&&c.open%50<5)al.push(['w','Schweres Rammen: alle 50 Schläge Gestänge 1,5 Umdrehungen drehen (5.3).']);
+  const ng=parseFloat(String(cur.head.neigung||'').replace(',','.'));
+  if(ng>5)al.push(['w','Neigung über 5 %: Sondierung muss abgebrochen werden (5.2).']);
+  else if(ng>2)al.push(['w','Neigung über 2 %: Abweichung wird im Protokoll vermerkt (5.2).']);
+  if(r&&(r<15||r>30))al.push(['w',`Schlagfolge ${Math.round(r)}/min liegt außerhalb 15–30/min (5.3).`]);
+  const miss=c.iv.filter(x=>Math.abs(x.to-Math.round(x.to))<1e-6&&x.to>0).map(x=>Math.round(x.to)).filter(m=>cur.torque[m]==null);
+  if(miss.length)al.push(['w','Drehmoment fehlt bei '+miss.map(m=>m+',0 m').join(', ')+'.']);
+  if(!al.length&&b.length)al.push(['o','Alles im Normbereich.']);
+  $('alerts').innerHTML=al.map(([k,t])=>`<div class="al ${k}">${esc(t)}</div>`).join('');
+  // table
+  $('tbl').tBodies[0].innerHTML=c.iv.slice().reverse().map(x=>{
+    const m=Math.round(x.to),isM=Math.abs(x.to-m)<1e-6,tq=isM?cur.torque[m]:null;
+    const p=c.pauses.filter(p=>p.i>x.first&&p.i<x.last).length;
+    const h=[x.n>50?'über Bereich':'',x.n<3?'unter Bereich':'',p?'Unterbrechung':''].filter(Boolean).join(', ');
+    return `<tr><td>${fmt(x.to)}</td><td class="${x.n>50?'w':''}">${x.n}</td><td>${x.dur?Math.round(x.dur):'–'}</td><td class="${x.rate&&(x.rate<15||x.rate>30)?'w':''}">${x.rate?Math.round(x.rate):'–'}</td><td>${isM?(tq!=null?esc(tq):'<button data-tq="'+m+'">eintragen</button>'):''}</td><td style="text-align:left">${esc(h)}</td></tr>`;
+  }).join('')||'<tr><td colspan="6" style="text-align:left">Noch kein 10-cm-Abschnitt abgeschlossen.</td></tr>';
+  // pauses
+  $('pauses').innerHTML=c.pauses.length?c.pauses.map(p=>`<div class="row" style="align-items:end"><div style="flex:1 1 220px">Bei ${fmt(p.depth)} m, ${new Date(p.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr, Dauer ${Math.round(p.dur/60000)} min</div><label style="flex:2 1 220px">Grund / Gestängewechsel<input data-pr="${p.i}" value="${esc(cur.reasons[p.i]||'')}"></label></div>`).join(''):'<p class="hint" style="margin:0">Keine. Pausen über 5 min zwischen zwei Schlägen werden automatisch erfasst (5.3).</p>';
+  draw();renderList();
+}
+function tick(){
+  if(!cur)return;const b=cur.blows;
+  if(!b.length){$('rLast').textContent='–';return}
+  const g=(Date.now()-b[b.length-1])/1000;
+  $('rLast').textContent=g<600?Math.round(g):Math.round(g/60)+' min';
+  $('rLast').style.color=g*1000>PAUSE?'var(--warn)':'';
+}
+setInterval(tick,1000);
+
+// Takt-Countdown: leert sich bis zum empfohlenen nächsten Schlag
+const TK='dpl-takt-v1';
+let takt=20,beepOn=false,ac=null,beeped=0;
+try{const t=JSON.parse(localStorage.getItem(TK)||'{}');if([15,20,25,30].includes(t.takt))takt=t.takt;beepOn=!!t.beep}catch(e){}
+$('takt').value=String(takt);$('beep').checked=beepOn;
+const saveTakt=()=>{try{localStorage.setItem(TK,JSON.stringify({takt,beep:beepOn}))}catch(e){}};
+$('takt').onchange=e=>{takt=Number(e.target.value);saveTakt()};
+const audio=()=>{if(!beepOn)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}};
+$('beep').onchange=e=>{beepOn=e.target.checked;saveTakt();audio()};
+function beep(){
+  if(!beepOn||!ac)return;
+  try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1200;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.08);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.09)}catch(e){}
+}
+function cd(){
+  requestAnimationFrame(cd);
+  if(!cur)return;
+  const h=$('hit'),bar=$('cdBar'),txt=$('cdTxt'),b=cur.blows,T=60000/takt;
+  const lb=b[b.length-1],el=lb?Date.now()-lb:Infinity;
+  if(!lb||el>60000){bar.style.width='0';h.classList.remove('now','late');txt.textContent=`Takt ${takt}/min`;return}
+  const left=T-el;
+  bar.style.width=Math.max(0,left/T*100)+'%';
+  if(left>0){h.classList.remove('now','late');txt.textContent=`nächster in ${fmt(left/1000,1)} s`}
+  else if(el<=Math.max(4000,T+500)){h.classList.add('now');h.classList.remove('late');txt.textContent='jetzt schlagen'}
+  else{h.classList.add('late');h.classList.remove('now');txt.textContent=`zu langsam · ${fmt(el/1000,1)} s`}
+  if(left<=0&&beeped!==lb){beeped=lb;beep()}
+}
+requestAnimationFrame(cd);
+
+// chart
+const svg=$('chart');
+function draw(){
+  if(!cur)return;
+  const W=svg.clientWidth||600,H=svg.clientHeight||480,c=calc(cur);
+  const L=46,R=14,T=34,B=28,iw=W-L-R,ih=H-T-B;
+  const maxD=Math.max(2,Math.ceil(c.depth+0.2)),maxN=Math.max(50,...c.iv.map(x=>x.n),c.open);
+  const nx=Math.ceil(maxN/10)*10;
+  const tqs=Object.values(cur.torque).map(Number).filter(v=>!isNaN(v));
+  const mt=Math.max(50,...tqs);const tx=Math.ceil(mt/25)*25;
+  const y=d=>T+(d/maxD)*ih,x=n=>L+(n/nx)*iw,xt=v=>L+(v/tx)*iw;
+  let s='';
+  for(let d=0;d<=maxD;d++)s+=`<line x1="${L}" x2="${W-R}" y1="${y(d)}" y2="${y(d)}" stroke="var(--line)"/><text x="${L-8}" y="${y(d)+5}" text-anchor="end" font-size="13" fill="var(--mute)">${d},0</text>`;
+  const step=nx>60?20:10;
+  for(let n=0;n<=nx;n+=step)s+=`<line x1="${x(n)}" x2="${x(n)}" y1="${T}" y2="${H-B}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${x(n)}" y="${H-8}" text-anchor="middle" font-size="13" fill="var(--mute)">${n}</text>`;
+  s+=`<rect x="${x(3)}" y="${T}" width="${x(50)-x(3)}" height="${ih}" fill="var(--ink)" opacity=".04"/>`;
+  c.iv.forEach(v=>{s+=`<rect x="${L}" y="${y(v.to-0.1)}" width="${Math.max(1,x(v.n)-L)}" height="${Math.max(1,y(0.1)-y(0)-1)}" fill="${v.n>50?'var(--warn)':'var(--ink)'}"/>`});
+  if(c.open)s+=`<rect x="${L}" y="${y(c.depth)}" width="${x(c.open)-L}" height="${y(0.1)-y(0)-1}" fill="var(--acc)" opacity=".55"/>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(c.depth)}" y2="${y(c.depth)}" stroke="var(--acc)" stroke-width="2"/>`;
+  const gw=parseFloat(String(cur.head.gw||'').replace(',','.'));
+  if(!isNaN(gw))s+=`<line x1="${L}" x2="${W-R}" y1="${y(gw)}" y2="${y(gw)}" stroke="#2a7bd4" stroke-dasharray="6 4" stroke-width="2"/><text x="${W-R-4}" y="${y(gw)-6}" text-anchor="end" font-size="13" fill="#2a7bd4">GW ${fmt(gw)} m</text>`;
+  for(let v=0;v<=tx;v+=tx/2)s+=`<text x="${xt(v)}" y="${T-12}" text-anchor="middle" font-size="12" fill="var(--acc)">${v}</text>`;
+  Object.entries(cur.torque).forEach(([m,v])=>{v=Number(v);if(isNaN(v))return;s+=`<circle cx="${xt(v)}" cy="${y(Number(m))}" r="6" fill="var(--acc)"/>`});
+  s+=`<text x="${L}" y="14" font-size="12" fill="var(--mute)">Tiefe m ↓ · N10 →</text><text x="${W-R}" y="14" text-anchor="end" font-size="12" fill="var(--acc)">Drehmoment N·m</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+// actions
+function hit(){
+  if(!cur)return;
+  const now=Date.now(),lb=cur.blows[cur.blows.length-1];
+  if(lb&&now-lb<250)return; // Doppeltipp-Schutz
+  cur.blows.push(now);
+  audio();
+  if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
+  touch();render();
+}
+function mark(){
+  if(!cur)return;
+  cur.marks.push(cur.blows.length);
+  const d=calc(cur).depth,m=Math.round(d);
+  if(Math.abs(d-m)<1e-6&&m>0)askTq(m);
+  touch();render();
+}
+function undo(){
+  if(!cur)return;
+  const lm=cur.marks[cur.marks.length-1];
+  if(cur.marks.length&&lm===cur.blows.length)cur.marks.pop();
+  else if(cur.blows.length)cur.blows.pop();
+  else return;
+  touch();render();
+}
+function askTq(m){tqDepth=m;$('tqT').textContent=`Drehmoment bei ${m},0 m`;$('tqV').value=cur.torque[m]??'';$('tq').classList.add('on');$('tqV').focus()}
+function ask(t){return new Promise(r=>{const d=$('dlg');$('dlgT').textContent=t;d.showModal();const f=v=>{d.close();$('dlgY').onclick=$('dlgN').onclick=null;r(v)};$('dlgY').onclick=()=>f(true);$('dlgN').onclick=()=>f(false)})}
+function select(id){cur=all.find(s=>s.id===id)||null;$('tq').classList.remove('on');if(cur)renderHead();render()}
+function csv(){
+  const c=calc(cur),h=cur.head,q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const L=[['Rammsondierung DPL nach DIN EN ISO 22476-2']];
+  HEAD.forEach(([k,l])=>L.push([l,h[k]??'']));
+  L.push([]);L.push(['Tiefe von m','Tiefe bis m','N10','Dauer s','Schlaege/min','Drehmoment Nm']);
+  c.iv.forEach(x=>{const m=Math.round(x.to),isM=Math.abs(x.to-m)<1e-6;L.push([fmt(x.to-0.1),fmt(x.to),x.n,x.dur?Math.round(x.dur):'',x.rate?Math.round(x.rate):'',isM&&cur.torque[m]!=null?cur.torque[m]:''])});
+  L.push([]);L.push(['Unterbrechungen > 5 min','Tiefe m','Beginn','Dauer min','Grund']);
+  c.pauses.forEach(p=>L.push(['',fmt(p.depth),new Date(p.t).toLocaleString('de-DE'),Math.round(p.dur/60000),cur.reasons[p.i]||'']));
+  L.push([]);L.push(['Schlag Nr.','Zeitstempel','Abstand zum Vorgaenger s']);
+  cur.blows.forEach((t,i)=>L.push([i+1,new Date(t).toLocaleString('de-DE'),i?fmt((t-cur.blows[i-1])/1000,1):'']));
+  return '﻿'+L.map(r=>r.map(q).join(';')).join('\r\n');
+}
+const msg=t=>{$('msg').textContent=t;setTimeout(()=>{if($('msg').textContent===t)$('msg').textContent=''},5000)};
+
+$('hit').addEventListener('pointerdown',e=>{e.preventDefault();hit()});
+$('hit').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hit()}});
+$('mark').onclick=mark;$('undo').onclick=undo;
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dlg').open)return;
+  if(e.code==='Space'){e.preventDefault();hit()}
+  else if(e.key==='m'||e.key==='M'){e.preventDefault();mark()}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}
+});
+$('tqS').onclick=()=>{const v=parseFloat(String($('tqV').value).replace(',','.'));if(isNaN(v))return;cur.torque[tqDepth]=v;$('tq').classList.remove('on');touch();render()};
+$('tqX').onclick=()=>$('tq').classList.remove('on');
+$('tbl').addEventListener('click',e=>{const m=e.target.dataset?.tq;if(m)askTq(Number(m))});
+$('head').addEventListener('input',e=>{const k=e.target.id.replace('h_','');cur.head[k]=e.target.value;touch();render()});
+$('pauses').addEventListener('input',e=>{const i=e.target.dataset.pr;if(i){cur.reasons[i]=e.target.value;touch()}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(b.dataset.id)});
+const nw=()=>{const s=mk();all.unshift(s);select(s.id);touch()};
+$('new').onclick=nw;$('new0').onclick=nw;
+$('demo').onclick=()=>{
+  const s=mk();s.head={...s.head,projekt:'Beispiel (Musterdaten)',ort:'Musterfläche',geraet:'DPL 10 kg',dVor:'35,7',neigung:'1',gw:'1,6'};
+  let t=Date.now()-3600000;const prof=[2,3,3,4,4,5,4,6,7,8,9,8,10,12,14,13,12,11,15,18,20,22,19,17,24,28,30,27,25,23];
+  prof.forEach(n=>{for(let i=0;i<n;i++){t+=2400+Math.random()*900;s.blows.push(t)}s.marks.push(s.blows.length);t+=8000});
+  s.torque={1:15,2:30,3:45};all.unshift(s);select(s.id);touch();
+};
+$('del').onclick=async()=>{
+  if(!cur||!await ask(`Sondierung Nr. ${cur.head.nr||''} endgültig löschen?`))return;
+  const id=cur.id;all=all.filter(s=>s.id!==id);saveLocal();
+  if(db&&uid)try{await db.doc('data/users/'+uid+'/'+id).delete()}catch(e){}
+  select(all[0]?.id);
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());msg('CSV in die Zwischenablage kopiert.')}catch(e){msg('Kopieren nicht möglich.')}};
+$('csv').onclick=async()=>{
+  const fn=`DPL_${(cur.head.nr||'x').replace(/[^\w-]/g,'_')}_${cur.head.datum||today()}.csv`;
+  if(!window.claude?.use){ // eigenständig gehostet (z. B. GitHub Pages)
+    const u=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),2000);msg('CSV gespeichert.');return;
+  }
+  const dl=await window.claude.use('downloads');
+  if(!dl){msg('Download hier nicht verfügbar, bitte „CSV kopieren“ nutzen.');return}
+  try{await dl.save({filename:fn,data:csv()});msg('CSV gespeichert.')}catch(e){msg('Download abgebrochen.')}
+};
+
+// boot
+all=loadLocal();
+select(all[0]?.id);
+if(!all.length)renderList();
+setSync('Nur auf diesem Gerät gespeichert');
+(async()=>{
+  try{
+    if(!window.claude?.use)return;
+    const u=await claude.use('user');db=await claude.use('db');
+    if(!db||!u){db=null;return}
+    uid=await u.id();if(!uid){db=null;return}
+    const to=new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),10000));
+    const snap=await Promise.race([db.collection('data/users/'+uid).get(),to]);
+    const remote=snap.docs.map(d=>({...JSON.parse(JSON.stringify(d.data())),id:d.id}));
+    const map=new Map(all.map(s=>[s.id,s]));
+    remote.forEach(r=>{const l=map.get(r.id);if(!l||(r.upd||0)>(l.upd||0))map.set(r.id,r)});
+    all=[...map.values()].sort((a,b)=>(b.upd||0)-(a.upd||0));
+    saveLocal();
+    all.forEach(s=>{const r=remote.find(x=>x.id===s.id);if(!r||(r.upd||0)<(s.upd||0))push(s)});
+    const keep=cur?.id;select(keep&&all.some(s=>s.id===keep)?keep:all[0]?.id);if(!all.length)renderList();
+    setSync('Gespeichert in Claude');
+  }catch(e){setSync('Nur auf diesem Gerät gespeichert')}
+})();
+}
+</script>
+</body>
+</html>
