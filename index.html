@@ -95,6 +95,7 @@ h1{font-size:clamp(22px,3.4vw,32px)}
 .pick{display:flex;gap:8px;flex:1 1 320px;max-width:520px}
 .pick select{flex:1 1 auto;font-weight:600}
 .pick button{flex:0 0 auto;white-space:nowrap}
+@media(max-width:560px){.pick{flex-wrap:wrap;max-width:none}.pick select{order:3;flex:1 1 100%}.pick #new{margin-left:auto}}
 .tabs{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px max(4vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:1 1 0;border:0;background:transparent;border-radius:10px;font-weight:600;color:var(--mute);padding:8px 4px;white-space:nowrap}
@@ -129,6 +130,23 @@ h1{font-size:clamp(22px,3.4vw,32px)}
 .ck input{width:22px;height:22px;min-height:22px;flex:0 0 22px;margin-top:1px;accent-color:var(--acc)}
 .ck small{display:block;color:var(--mute);font-size:13px}
 .h3{font-size:16px;margin:14px 0 4px}
+button.big{min-height:56px;font-size:18px;font-weight:700;padding:12px 22px}
+.start{max-width:720px;margin:0 auto}
+.plist{display:grid;gap:8px}
+.plist button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;padding:12px 14px;min-height:64px}
+.plist b{font-size:17px}.plist span{font-size:13px;color:var(--mute)}.plist i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;color:var(--acc);font-weight:700}
+.flow .fc{background:var(--panel);border:2px solid var(--acc);border-radius:14px;padding:14px 16px}
+.flow{padding-top:12px;padding-bottom:0}
+.flow .steps{display:flex;gap:6px;margin-bottom:8px}
+.flow .steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.flow .steps i.on{background:var(--acc)}
+.flow strong{font-size:18px;display:block}
+.flow p{margin:4px 0 0;font-size:15px}
+.ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.ov button{display:grid;gap:4px;padding:8px;text-align:left;min-height:0;border-radius:12px}
+.ov button.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.ov b{font-size:15px}.ov span{font-size:12px;color:var(--mute);font-weight:400}
+.ov svg{width:100%;height:auto;display:block}
 .ckst{font-size:14px;font-weight:600;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
 .cnt{font-size:12px;font-weight:700;color:var(--acc)}
@@ -149,19 +167,23 @@ button.dng{color:var(--warn);border-color:var(--warn)}
 </head>
 <body>
 <header class="band hd">
-  <div class="hdl"><h1>DPL Feldaufnahme</h1><div class="st" id="sync">Speicher wird verbunden …</div></div>
-  <div class="pick" id="pickBox">
+  <div class="hdl"><h1 id="hTitle">DPL Feldaufnahme</h1><div class="st" id="sync">Speicher wird verbunden …</div></div>
+  <div class="pick" id="pickBox" style="display:none">
+    <button id="home" title="Zur Projektauswahl">‹ Projekte</button>
     <label for="pick" class="vh">Sondierung wählen</label>
     <select id="pick"></select>
-    <button id="new" class="pri">+ Neue Sondierung</button>
+    <button id="new" class="pri">+ Sondierung</button>
   </div>
 </header>
 
-<section class="band" id="emptyBox" style="display:none">
-  <div class="card empty">
-    <h2>Noch keine Sondierung</h2>
-    <p>Lege eine neue Sondierung an. Die App führt dich durch GPS-Referenzpunkt, Sondierpunkt und Startfoto, danach tippst du pro Schlag auf den orangen Knopf.</p>
-    <div class="row" style="justify-content:center"><button class="pri" id="new0">Neue Sondierung</button><button id="demo">Beispiel laden</button></div>
+<section class="band" id="startBox" style="display:none">
+  <div class="card start">
+    <h2>Was möchtest du tun?</h2>
+    <div class="row" style="margin-top:0"><button class="pri big" id="newP">Neues Projekt anlegen</button></div>
+    <p class="hint">Die App führt dich durch Projektdaten, Lageplan und Übersichtsfoto. Danach startest du die erste Sondierung selbst.</p>
+    <h2 style="margin-top:22px">Bestehendes Projekt öffnen</h2>
+    <div class="plist" id="projList"></div>
+    <div class="row"><button id="demo">Beispielprojekt laden</button></div>
   </div>
 </section>
 
@@ -174,12 +196,21 @@ button.dng{color:var(--warn);border-color:var(--warn)}
   <button role="tab" data-t="exp" id="t_exp">Export</button>
   <button role="tab" data-t="help" id="t_help"><span class="sm">Hilfe</span><span class="lg">Anleitung</span></button>
 </nav>
+<div class="band flow" id="flow" style="display:none" role="region" aria-label="Geführter Projektstart"></div>
 
 <!-- Messung -->
 <div class="tab" id="p_mess" role="tabpanel" aria-labelledby="t_mess">
+<section class="band" id="noSnd">
+  <div class="card empty">
+    <h2>Noch keine Sondierung</h2>
+    <p>Wenn das Gerät steht und die Kontrollen erledigt sind (Reiter Anleitung), starte die Sondierung. Die App führt durch GPS-Referenzpunkt, Sondierpunkt und Startfoto.</p>
+    <div class="row" style="justify-content:center"><button class="pri big" id="new0">Sondierung starten</button></div>
+  </div>
+</section>
+<div id="sndMess">
 <section class="band top">
   <div class="card">
-    <div class="done" id="doneBox"><strong>Sondierung abgeschlossen.</strong> Die Aufnahme ist gesperrt. Für die nächste Sondierung oben „+ Neue Sondierung“ wählen. <button id="reopen">Wieder öffnen</button></div>
+    <div class="done" id="doneBox"><strong>Sondierung abgeschlossen.</strong> Die Aufnahme ist gesperrt. Die nächste Sondierung startest du oben mit „+ Sondierung“. <button id="reopen">Wieder öffnen</button></div>
     <div class="read">
       <div><b id="rDepth">0,00</b><span>Tiefe in m</span></div>
       <div><b id="rN">0</b><span>Schläge im Abschnitt</span></div>
@@ -233,24 +264,32 @@ button.dng{color:var(--warn);border-color:var(--warn)}
   </div>
 </section>
 </div>
+</div>
 
 <!-- Projektdaten -->
 <div class="tab" id="p_proj" role="tabpanel" aria-labelledby="t_proj">
 <section class="band">
   <div class="card">
-    <h2>Verortung</h2>
+    <h2>Projekt</h2>
+    <div class="grid" id="phead"></div>
+    <p class="hint" id="pMsg"></p>
+  </div>
+</section>
+<div id="sndProj">
+<section class="band">
+  <div class="card">
+    <h2 id="sndTitle">Sondierung</h2>
+    <h3 class="h3" style="margin-top:0">Verortung</h3>
     <div class="row" style="margin:0 0 6px"><button id="gps" class="pri">Sondierpunkt einmessen (30 s GPS)</button><button id="refBtn">Referenzpunkt einmessen</button></div>
     <p class="hint" id="gpsMsg" style="margin:0 0 6px">Rechtswert und Hochwert in ETRS89 / UTM aus einer 30-s-Mittelung. Die Ansatzhöhe bitte nivellieren, GPS-Höhen sind zu ungenau.</p>
     <div id="refList"></div>
-  </div>
-</section>
-<section class="band">
-  <div class="card">
-    <h2>Projekt- und Kopfdaten</h2>
+    <h3 class="h3">Kopfdaten</h3>
     <div class="grid" id="head"></div>
     <div class="row" style="margin-top:18px"><button id="del" class="dng">Sondierung löschen</button></div>
   </div>
 </section>
+</div>
+<section class="band"><div class="row" style="margin-top:0"><button id="delP" class="dng">Ganzes Projekt löschen</button></div></section>
 </div>
 
 <!-- Lageplan -->
@@ -285,44 +324,57 @@ button.dng{color:var(--warn);border-color:var(--warn)}
 <div class="tab" id="p_foto" role="tabpanel" aria-labelledby="t_foto">
 <section class="band">
   <div class="card">
-    <h2>Fotos</h2>
+    <h2>Übersichtsfotos (Projekt)</h2>
+    <div class="row" style="margin:0 0 12px"><button id="phP" class="pri">Übersichtsfoto aufnehmen</button></div>
+    <div class="gal" id="galP"></div>
+  </div>
+</section>
+<div id="sndFoto">
+<section class="band">
+  <div class="card">
+    <h2 id="sndFotoT">Fotos der Sondierung</h2>
     <div class="row" style="margin:0 0 12px">
       <select id="phTag" style="width:auto;min-width:170px" aria-label="Art des Fotos"><option>Zwischendurch</option><option>Anfang</option><option>Ende</option><option>Referenzpunkt</option><option>Spitze</option><option>Bohrgut / Boden</option></select>
       <button id="phAdd" class="pri">Foto aufnehmen oder wählen</button>
     </div>
-    <p class="hint" id="phMsg" style="margin:0 0 10px">Fotos werden verkleinert und nur auf diesem Gerät gespeichert. Tiefe und Uhrzeit werden mitgeschrieben.</p>
     <div class="gal" id="gal"></div>
   </div>
 </section>
+</div>
+<section class="band"><p class="hint" id="phMsg" style="margin:0">Fotos werden verkleinert und nur auf diesem Gerät gespeichert. Tiefe und Uhrzeit werden mitgeschrieben.</p></section>
 </div>
 
 <!-- Export -->
 <div class="tab" id="p_exp" role="tabpanel" aria-labelledby="t_exp">
 <section class="band">
   <div class="card">
-    <h2>Export</h2>
-    <div class="row" style="margin-top:0">
-      <button class="pri" id="csv">CSV herunterladen</button>
-      <button id="copy">CSV kopieren</button>
+    <h2>Ergebnisse im Projekt</h2>
+    <p class="hint" style="margin:0 0 10px">N10 je 10 cm über der Tiefe, alle Sondierungen im gleichen Maßstab. Antippen öffnet die Sondierung.</p>
+    <div class="ov" id="ov"></div>
+    <div class="row">
+      <button class="pri" id="csvAll">CSV aller Sondierungen</button>
       <button id="phAll">Alle Fotos herunterladen</button>
     </div>
     <p class="hint" id="msg"></p>
     <p class="hint">Die Daten liegen nur auf diesem Gerät. Nach jedem Einsatz CSV und Fotos sichern.</p>
   </div>
 </section>
+<div id="sndExp">
 <section class="band">
   <div class="card">
-    <h2>Messprotokoll</h2>
+    <h2 id="sndExpT">Sondierung</h2>
+    <div class="row" style="margin-top:0">
+      <button id="csv">CSV dieser Sondierung</button>
+      <button id="copy">CSV kopieren</button>
+    </div>
+    <h3 class="h3">Messprotokoll</h3>
     <div class="scroll"><table id="tbl"><thead><tr><th>Tiefe bis m</th><th>N10</th><th>Dauer s</th><th>Schläge/min</th><th>Drehmoment N·m</th><th>Hinweis</th></tr></thead><tbody></tbody></table></div>
-  </div>
-</section>
-<section class="band">
-  <div class="card">
-    <h2>Unterbrechungen über 5 min</h2>
+    <h3 class="h3">Unterbrechungen über 5 min</h3>
     <div id="pauses"></div>
     <div id="pzList"></div>
   </div>
 </section>
+</div>
 <section class="band" style="padding-bottom:48px">
   <p class="hint"><span id="offl"></span> Prototyp. Aufzeichnung nach DIN EN ISO 22476-2:2012-03 (5.2, 5.3, 7.1.2). N10 wird unkorrigiert gespeichert; Zeitstempel je Schlag erlauben die Kontrolle der Schlagfolge.</p>
 </section>
@@ -432,17 +484,21 @@ const fmt=(x,d=2)=>Number(x).toFixed(d).replace('.',',');
 const LS='dpl-feld-v1';
 const PAUSE=300000;
 const HEAD=[
- ['projekt','Projekt / Auftrag'],['nr','Sondierung Nr.'],['auftraggeber','Auftraggeber'],['ort','Ort / Lage'],
+ ['nr','Sondierung Nr.'],
  ['x','Rechtswert / x'],['y','Hochwert / y'],['crs','Koordinatensystem / Genauigkeit'],['z','Ansatzhöhe m NHN'],['datum','Datum','date'],
- ['geraet','Gerät (Hersteller, Nr.)'],['spitze','Spitze','sel:verloren|fest'],['amboss','Amboss','sel:fest|aufgesteckt'],['gestaenge','Gestänge','sel:hohl|massiv'],
+ ['spitze','Spitze','sel:verloren|fest'],['amboss','Amboss','sel:fest|aufgesteckt'],['gestaenge','Gestänge','sel:hohl|massiv'],
  ['dVor','Spitzen-Ø vor Versuch mm','num'],['dNach','Spitzen-Ø nach Versuch mm','num'],['start','Vorbohrtiefe / Ansatz m','num'],['neigung','Neigung %','num'],
- ['wetter','Wetter'],['gw','Grundwasser m u. Ansatz','num'],['grund','Grund für Versuchsende','sel:|Zieltiefe erreicht|N10 > 100|N10 > 50 über 1 m|Neigung > 5 %|Hindernis|Sonstiges'],['verf','Verfüllung'],
- ['person','Versuchsdurchführender'],['notiz','Besonderheiten','area']
+ ['gw','Grundwasser m u. Ansatz','num'],['grund','Grund für Versuchsende','sel:|Zieltiefe erreicht|N10 > 100|N10 > 50 über 1 m|Neigung > 5 %|Hindernis|Sonstiges'],['verf','Verfüllung'],
+ ['notiz','Besonderheiten','area']
 ];
+const PHEAD=[['name','Projekt / Auftrag'],['auftraggeber','Auftraggeber'],['ort','Ort / Baustelle'],['datum','Datum','date'],['geraet','Gerät (Hersteller, Nr.)'],['person','Versuchsdurchführender'],['wetter','Wetter'],['notiz','Bemerkungen','area']];
+let projs=[],proj=null;
+const LSP='dpl-proj-v1';
+const ps=()=>proj?all.filter(s=>s.pid===proj.id).sort((a,b)=>(Number(a.head.nr)||0)-(Number(b.head.nr)||0)||a.id.localeCompare(b.id)):[];
 let all=[],cur=null,db=null,uid=null,writing={},dirty={},tqDepth=null;
 
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const mk=()=>({id:'s'+Date.now(),upd:Date.now(),head:{nr:String(all.length+1),datum:today(),spitze:'verloren',amboss:'fest',gestaenge:'hohl',start:'0'},blows:[],marks:[],torque:{},reasons:{}});
+const mk=()=>({id:'s'+Date.now(),pid:proj?.id,upd:Date.now(),head:{nr:String(Math.max(0,...ps().map(s=>Number(s.head.nr)||0))+1),datum:today(),spitze:'verloren',amboss:'fest',gestaenge:'hohl',start:'0'},blows:[],marks:[],torque:{},reasons:{}});
 
 // derived values
 const pzMs=(s,a,b)=>(s.pz||[]).reduce((t,p)=>t+Math.max(0,Math.min(b,p.to??Date.now())-Math.max(a,p.from)),0);
@@ -469,10 +525,13 @@ function liveRate(s){
 }
 
 // storage
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(all))}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(all));localStorage.setItem(LSP,JSON.stringify(projs))}catch(e){}}
+function loadProjs(){try{const v=JSON.parse(localStorage.getItem(LSP)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
 function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LS)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
 let tm=null;
-function touch(){cur.upd=Date.now();saveLocal();clearTimeout(tm);const s=cur;tm=setTimeout(()=>push(s),1200)}
+function touch(){if(!cur)return;cur.upd=Date.now();if(proj)proj.upd=cur.upd;saveLocal();clearTimeout(tm);const s=cur;tm=setTimeout(()=>push(s),1200)}
+let tmP=null;
+function touchP(){if(!proj)return;proj.upd=Date.now();saveLocal();clearTimeout(tmP);const p=proj;tmP=setTimeout(()=>push(p),1200)}
 async function push(s){
   if(!db||!uid)return;
   if(writing[s.id]){dirty[s.id]=1;return}
@@ -485,10 +544,17 @@ const setSync=t=>$('sync').textContent=t;
 
 // rendering
 function renderList(){
-  $('pick').innerHTML=all.map(s=>`<option value="${esc(s.id)}"${cur&&s.id===cur.id?' selected':''}>Nr. ${esc(s.head.nr||'?')}${s.head.ort?' · '+esc(s.head.ort):''} · ${fmt(calc(s).depth,1)} m${s.done?' · abgeschlossen':''}</option>`).join('');
-  $('pickBox').style.display=all.length?'':'none';
-  $('emptyBox').style.display=all.length?'none':'';
-  $('app').style.display=cur?'':'none';
+  const L=ps();
+  $('pick').innerHTML=L.length?L.map(s=>`<option value="${esc(s.id)}"${cur&&s.id===cur.id?' selected':''}>Nr. ${esc(s.head.nr||'?')} · ${fmt(calc(s).depth,1)} m${s.done?' · fertig':''}</option>`).join(''):'<option value="">keine Sondierung</option>';
+  $('pick').disabled=!L.length;
+  $('pickBox').style.display=proj?'':'none';
+  $('startBox').style.display=proj?'none':'';
+  $('app').style.display=proj?'':'none';
+  $('hTitle').textContent=proj?(proj.head.name||'Projekt ohne Namen'):'DPL Feldaufnahme';
+  ['sndMess','sndProj','sndFoto','sndExp'].forEach(id=>$(id).style.display=cur?'':'none');
+  $('noSnd').style.display=cur?'none':'';
+  if(cur){const t='Sondierung Nr. '+(cur.head.nr||'?');$('sndTitle').textContent=t;$('sndFotoT').textContent='Fotos '+t;$('sndExpT').textContent=t}
+  $('phCnt').textContent=((proj?.photos||[]).length+(cur?.photos||[]).length)||'';
   if(cur){
     const lk=!!cur.done;$('p_mess').classList.toggle('locked',lk);
     const pa=!lk&&paused(cur);$('p_mess').classList.toggle('paused',pa);
@@ -497,7 +563,6 @@ function renderList(){
     ['mark','undo','inc','tqS'].forEach(id=>$(id).disabled=lk);
     $('hitL').textContent=lk?'Abgeschlossen':pa?'Pausiert':'Schlag';
     $('finish').textContent=lk?'Abschlussdaten ändern':'Sondierung abschließen';
-    const n=(cur.photos||[]).length;$('phCnt').textContent=n?n:'';
   }
 }
 // Reiter
@@ -507,7 +572,7 @@ function showTab(t){
   if(!$('p_'+t))t='mess';tab=t;try{localStorage.setItem(TABK,t)}catch(e){}
   document.querySelectorAll('.tabs [role=tab]').forEach(b=>{const on=b.dataset.t===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
   document.querySelectorAll('.tab').forEach(p=>p.classList.toggle('on',p.id==='p_'+t));
-  if(t==='mess')draw();
+  if(t==='exp')renderOverview();
   if(t==='plan')setTimeout(()=>{try{lmap?.invalidateSize();drawMarkers();if(lmap&&!plan&&cur?.geo)lmap.setView([cur.geo.lat,cur.geo.lon],Math.max(lmap.getZoom(),17))}catch(e){}},30);
   window.scrollTo({top:0});
 }
@@ -526,7 +591,7 @@ function renderHead(){
   }).join('');
 }
 function render(){
-  if(!cur){renderList();return}
+  if(!cur){renderList();if(tab==='exp')renderOverview();if(typeof drawMarkers==='function')drawMarkers();return}
   const c=calc(cur),b=cur.blows;
   $('rDepth').textContent=fmt(c.depth);
   $('rN').textContent=c.open;
@@ -566,8 +631,7 @@ function render(){
   $('pauses').innerHTML=c.pauses.length?c.pauses.map(p=>`<div class="row" style="align-items:end"><div style="flex:1 1 220px">Bei ${fmt(p.depth)} m, ${new Date(p.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr, Dauer ${Math.round(p.dur/60000)} min</div><label style="flex:2 1 220px">Grund / Gestängewechsel<input data-pr="${p.i}" value="${esc(cur.reasons[p.i]||'')}"></label></div>`).join(''):'<p class="hint" style="margin:0">Keine. Pausen über 5 min zwischen zwei Schlägen werden automatisch erfasst (5.3).</p>';
   draw();renderList();
   if(typeof drawMarkers==='function')drawMarkers();
-  renderRefs();
-  renderChecks();
+  if(tab==='exp')renderOverview();
 }
 function tick(){
   if(!cur)return;const b=cur.blows;
@@ -687,22 +751,23 @@ function askRot(k){ // k: Meter (Zahl), '50' bei schwerem Rammen, 'man' von Hand
 }
 function ask(t){return new Promise(r=>{const d=$('dlg');$('dlgT').textContent=t;d.showModal();const f=v=>{d.close();$('dlgY').onclick=$('dlgN').onclick=null;r(v)};$('dlgY').onclick=()=>f(true);$('dlgN').onclick=()=>f(false)})}
 function select(id){cur=all.find(s=>s.id===id)||null;$('tq').classList.remove('on');if(cur)renderHead();render();renderPhotos();setTimeout(()=>{try{lmap?.invalidateSize();if(lmap&&!plan&&cur?.geo)lmap.setView([cur.geo.lat,cur.geo.lon],Math.max(lmap.getZoom(),17))}catch(e){}},50)}
-function csv(){
-  const c=calc(cur),h=cur.head,q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+function csv(s=cur,bom=true){
+  const c=calc(s),h=s.head,q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const L=[['Rammsondierung DPL nach DIN EN ISO 22476-2']];
+  PHEAD.forEach(([k,l])=>L.push([l,(projs.find(p=>p.id===s.pid)||{head:{}}).head[k]??'']));
   HEAD.forEach(([k,l])=>L.push([l,h[k]??'']));
   L.push([]);L.push(['Tiefe von m','Tiefe bis m','N10','Dauer s','Schlaege/min','Drehmoment Nm']);
-  c.iv.forEach(x=>{const m=Math.round(x.to),isM=Math.abs(x.to-m)<1e-6;L.push([fmt(x.to-0.1),fmt(x.to),x.n,x.dur?Math.round(x.dur):'',x.rate?Math.round(x.rate):'',isM&&cur.torque[m]!=null?cur.torque[m]:''])});
+  c.iv.forEach(x=>{const m=Math.round(x.to),isM=Math.abs(x.to-m)<1e-6;L.push([fmt(x.to-0.1),fmt(x.to),x.n,x.dur?Math.round(x.dur):'',x.rate?Math.round(x.rate):'',isM&&s.torque[m]!=null?s.torque[m]:''])});
   L.push([]);L.push(['Unterbrechungen > 5 min','Tiefe m','Beginn','Dauer min','Grund']);
-  c.pauses.forEach(p=>L.push(['',fmt(p.depth),new Date(p.t).toLocaleString('de-DE'),Math.round(p.dur/60000),cur.reasons[p.i]||'']));
-  if(cur.pz?.length){L.push([]);L.push(['Pausen','Tiefe m','Beginn','Ende','Dauer min:s','Grund']);cur.pz.forEach(p=>L.push(['',fmt(p.depth),new Date(p.from).toLocaleString('de-DE'),p.to?new Date(p.to).toLocaleString('de-DE'):'',p.to?mmss(p.to-p.from):'',p.why||'']))}
-  if(cur.rot?.length){L.push([]);L.push(['Gestaenge gedreht','Tiefe m','Zeit','nach Schlag Nr.','Drehmoment Nm']);cur.rot.forEach(r=>L.push([r.typ,fmt(r.depth),new Date(r.t).toLocaleString('de-DE'),r.b,r.nm??'']))}
-  L.push([]);L.push(['Kontrollen vor Beginn',...[...document.querySelectorAll('#ckList [data-ck]')].map(i=>i.closest('label').querySelector('span').firstChild.textContent.trim()+': '+((cur.checks||{})[i.dataset.ck]?'ja':'nein'))]);
-  if(cur.refs?.length){L.push([]);L.push(['GPS-Referenzpunkte','Rechtswert E','Hochwert N','UTM-Zone','Streuung m','GPS-Genauigkeit m','Positionen','Zeit']);cur.refs.forEach(r=>L.push([r.name,fmt(r.E,2),fmt(r.N,2),r.zone,fmt(r.sd,1),fmt(r.acc,1),r.n,new Date(r.t).toLocaleString('de-DE')]))}
-  if(cur.photos?.length){L.push([]);L.push(['Fotos','Art','Tiefe m','Zeit','Notiz']);cur.photos.forEach((p,i)=>L.push([phName(p,i),p.tag,fmt(p.depth),new Date(p.t).toLocaleString('de-DE'),p.note||'']))}
+  c.pauses.forEach(p=>L.push(['',fmt(p.depth),new Date(p.t).toLocaleString('de-DE'),Math.round(p.dur/60000),s.reasons[p.i]||'']));
+  if(s.pz?.length){L.push([]);L.push(['Pausen','Tiefe m','Beginn','Ende','Dauer min:s','Grund']);s.pz.forEach(p=>L.push(['',fmt(p.depth),new Date(p.from).toLocaleString('de-DE'),p.to?new Date(p.to).toLocaleString('de-DE'):'',p.to?mmss(p.to-p.from):'',p.why||'']))}
+  if(s.rot?.length){L.push([]);L.push(['Gestaenge gedreht','Tiefe m','Zeit','nach Schlag Nr.','Drehmoment Nm']);s.rot.forEach(r=>L.push([r.typ,fmt(r.depth),new Date(r.t).toLocaleString('de-DE'),r.b,r.nm??'']))}
+  L.push([]);L.push(['Kontrollen vor Beginn',...[...document.querySelectorAll('#ckList [data-ck]')].map(i=>i.closest('label').querySelector('span').firstChild.textContent.trim()+': '+((s.checks||{})[i.dataset.ck]?'ja':'nein'))]);
+  if(s.refs?.length){L.push([]);L.push(['GPS-Referenzpunkte','Rechtswert E','Hochwert N','UTM-Zone','Streuung m','GPS-Genauigkeit m','Positionen','Zeit']);s.refs.forEach(r=>L.push([r.name,fmt(r.E,2),fmt(r.N,2),r.zone,fmt(r.sd,1),fmt(r.acc,1),r.n,new Date(r.t).toLocaleString('de-DE')]))}
+  if(s.photos?.length){L.push([]);L.push(['Fotos','Art','Tiefe m','Zeit','Notiz']);s.photos.forEach((p,i)=>L.push([phName(p,i,s),p.tag,fmt(p.depth),new Date(p.t).toLocaleString('de-DE'),p.note||'']))}
   L.push([]);L.push(['Schlag Nr.','Zeitstempel','Abstand zum Vorgaenger s']);
-  cur.blows.forEach((t,i)=>L.push([i+1,new Date(t).toLocaleString('de-DE'),i?fmt((t-cur.blows[i-1])/1000,1):'']));
-  return '﻿'+L.map(r=>r.map(q).join(';')).join('\r\n');
+  s.blows.forEach((t,i)=>L.push([i+1,new Date(t).toLocaleString('de-DE'),i?fmt((t-s.blows[i-1])/1000,1):'']));
+  return (bom?'\uFEFF':'')+L.map(r=>r.map(q).join(';')).join('\r\n');
 }
 const msg=t=>{$('msg').textContent=t;setTimeout(()=>{if($('msg').textContent===t)$('msg').textContent=''},5000)};
 
@@ -737,23 +802,28 @@ $('head').addEventListener('input',e=>{
 $('pauses').addEventListener('input',e=>{const i=e.target.dataset.pr;if(i){cur.reasons[i]=e.target.value;touch()}});
 $('pick').onchange=e=>select(e.target.value);
 $('reopen').onclick=async()=>{if(!cur||!await ask('Sondierung wieder öffnen und weiter aufnehmen?'))return;cur.done=false;touch();render()};
-const nw=()=>{const s=mk();all.unshift(s);select(s.id);showTab('mess');touch();openWiz(["ref","pos","photo:Anfang"])};
+const nw=()=>{if(!proj)return;endFlow();const s=mk();all.unshift(s);select(s.id);showTab('mess');touch();openWiz(["ref","pos","photo:Anfang"])};
 $('new').onclick=nw;$('new0').onclick=nw;
 $('demo').onclick=()=>{
-  const s=mk();s.head={...s.head,projekt:'Beispiel (Musterdaten)',ort:'Musterfläche',geraet:'DPL 10 kg',dVor:'35,7',neigung:'1',gw:'1,6'};
-  let t=Date.now()-3600000;const prof=[2,3,3,4,4,5,4,6,7,8,9,8,10,12,14,13,12,11,15,18,20,22,19,17,24,28,30,27,25,23];
-  prof.forEach(n=>{for(let i=0;i<n;i++){t+=2400+Math.random()*900;s.blows.push(t)}s.marks.push(s.blows.length);t+=8000});
-  s.torque={1:15,2:30,3:45};all.unshift(s);select(s.id);touch();
+  const p={id:'P'+Date.now(),kind:'proj',upd:Date.now(),head:{name:'Beispielprojekt (Musterdaten)',auftraggeber:'Muster GmbH',ort:'Musterfläche',datum:today(),geraet:'DPL 10 kg'},photos:[],flowDone:true};
+  projs.unshift(p);proj=p;
+  const profs=[[2,3,3,4,4,5,4,6,7,8,9,8,10,12,14,13,12,11,15,18,20,22,19,17,24,28,30,27,25,23],[3,4,5,5,6,8,9,11,12,14,16,15,18,21,25,30,34,38,42,47],[1,2,2,2,3,3,4,3,4,5,5,6,6,7,8,8,9,11,12,13,15,16,18,19,21,24,26,29,33,36,41,45]];
+  profs.forEach((prof,j)=>{
+    const s=mk();s.id+=j;s.head={...s.head,dVor:'35,7',neigung:'1',gw:j===1?'':'1,6',grund:'Zieltiefe erreicht'};s.done=true;
+    let t=Date.now()-3600000*(3-j);prof.forEach(n=>{for(let i=0;i<n;i++){t+=2400+Math.random()*900;s.blows.push(t)}s.marks.push(s.blows.length);t+=8000});
+    s.torque={1:15+j*5,2:30+j*5};all.unshift(s);
+  });
+  saveLocal();openProj(p.id,'open');
 };
 $('del').onclick=async()=>{
   if(!cur||!await ask(`Sondierung Nr. ${cur.head.nr||''} endgültig löschen?`))return;
   const id=cur.id;(cur.photos||[]).forEach(p=>kv("ph:"+p.id,null).catch(()=>{}));all=all.filter(s=>s.id!==id);saveLocal();
   if(db&&uid)try{await db.doc('data/users/'+uid+'/'+id).delete()}catch(e){}
-  select(all[0]?.id);
+  const L=ps();select(L[L.length-1]?.id);
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());msg('CSV in die Zwischenablage kopiert.')}catch(e){msg('Kopieren nicht möglich.')}};
 $('csv').onclick=async()=>{
-  const fn=`DPL_${(cur.head.nr||'x').replace(/[^\w-]/g,'_')}_${cur.head.datum||today()}.csv`;
+  const fn=`DPL_${pslug()}_Nr${(cur.head.nr||'x').replace(/[^\w-]/g,'_')}_${cur.head.datum||today()}.csv`;
   if(!window.claude?.use){ // eigenständig gehostet (z. B. GitHub Pages)
     const u=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'}));
     const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();
@@ -850,7 +920,7 @@ function step(){
       <label>Grundwasser m u. Ansatz<input id="wW" inputmode="decimal" value="${esc(cur.head.gw||'')}"></label>
       <label>Spitzen-Ø nach Versuch mm<input id="wD" inputmode="decimal" value="${esc(cur.head.dNach||'')}"></label>
       <label>Verfüllung<input id="wV" value="${esc(cur.head.verf||'')}"></label></div>
-      <p class="hint">Danach ist die Aufnahme gesperrt, damit nicht versehentlich weitergezählt wird. Die nächste Sondierung legst du selbst über „+ Neue Sondierung“ an.</p>
+      <p class="hint">Danach ist die Aufnahme gesperrt, damit nicht versehentlich weitergezählt wird. Die nächste Sondierung startest du selbst oben mit „+ Sondierung“.</p>
       <div class="row"><button class="pri" id="wOk">Abschließen</button><button id="wSkip">Zurück zur Messung</button></div>`;
     $('wOk').onclick=()=>{cur.head.grund=$('wG').value;cur.head.gw=$('wW').value;cur.head.dNach=$('wD').value;cur.head.verf=$('wV').value;cur.done=true;cur.doneT=Date.now();renderHead();touch();render();nextStep()};
     $('wSkip').onclick=closeWiz;
@@ -886,16 +956,18 @@ $('gps').onclick=()=>{if(cur)openWiz(['pos'])};
 $('refBtn').onclick=()=>{if(cur)openWiz(['ref'])};
 $('finish').onclick=()=>{if(cur)openWiz(['end','photo:Ende'])};
 $('wiz').addEventListener('cancel',e=>{e.preventDefault();closeWiz()});
-const allRefs=()=>all.flatMap(s=>(s.refs||[]).map(r=>({...r,nr:s.head.nr})));
+const allRefs=()=>ps().flatMap(s=>(s.refs||[]).map(r=>({...r,nr:s.head.nr})));
 
-// Fotos: verkleinert in IndexedDB, Metadaten in der Sondierung
-let phTag='Zwischendurch',phWiz=false;
+// Fotos: verkleinert in IndexedDB, Metadaten am Projekt (Übersicht) oder an der Sondierung
+let phTag='Zwischendurch',phWiz=false,phTo='s';
 const phMsg=t=>$('phMsg').textContent=t;
-function takePhoto(tag,fromWiz){phTag=tag;phWiz=!!fromWiz;const i=$('phIn');i.value='';i.click()}
+const phOwner=o=>o==='p'?proj:cur;
+function takePhoto(tag,fromWiz,to='s'){phTag=tag;phWiz=!!fromWiz;phTo=to;const i=$('phIn');i.value='';i.click()}
 $('phAdd').onclick=()=>takePhoto($('phTag').value,false);
 $('phNow').onclick=()=>takePhoto('Zwischendurch',false);
+$('phP').onclick=()=>takePhoto('Übersicht',false,'p');
 $('phIn').onchange=async e=>{
-  const f=e.target.files[0];if(!f||!cur)return;
+  const f=e.target.files[0],to=phTo,own=phOwner(to);if(!f||!own)return;
   const w=phWiz;phWiz=false;
   try{
     const bm=await createImageBitmap(f),k=Math.min(1,2048/Math.max(bm.width,bm.height));
@@ -904,18 +976,25 @@ $('phIn').onchange=async e=>{
     const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.82));
     const id='p'+Date.now();
     let keep=true;try{await kv('ph:'+id,blob)}catch(x){keep=false;memPh[id]=blob}
-    cur.photos=cur.photos||[];cur.photos.push({id,tag:phTag,t:Date.now(),depth:calc(cur).depth,note:''});
-    touch();renderPhotos();phMsg(keep?`Foto „${phTag}“ gespeichert.`:`Foto „${phTag}“ nur für diese Sitzung gehalten (Gerätespeicher gesperrt). Bitte gleich herunterladen.`);
+    own.photos=own.photos||[];own.photos.push({id,tag:phTag,t:Date.now(),depth:to==='s'?calc(cur).depth:null,note:''});
+    if(to==='p')touchP();else touch();
+    renderPhotos();renderList();renderFlow();
+    phMsg(keep?`Foto „${phTag}“ gespeichert.`:`Foto „${phTag}“ nur für diese Sitzung gehalten (Gerätespeicher gesperrt). Bitte gleich herunterladen.`);
     if(w&&$('wiz').open)nextStep();
   }catch(x){phMsg('Foto konnte nicht gespeichert werden.');if(w&&$('wMsg'))$('wMsg').textContent='Foto konnte nicht gespeichert werden.'}
 };
 const phUrls={},memPh={};
 const getPh=async id=>memPh[id]||await kv('ph:'+id);
+const pslug=()=>(proj?.head.name||'Projekt').replace(/[^\wäöüÄÖÜß-]+/g,'_').slice(0,40);
+const phName=(p,i,s=cur)=>s&&s!==proj?`DPL_${pslug()}_Nr${(s.head.nr||'x').replace(/[^\w-]/g,'_')}_${String(i+1).padStart(2,'0')}_${p.tag.replace(/[^\wäöüÄÖÜß-]/g,'_')}_${fmt(p.depth??0)}m.jpg`:`DPL_${pslug()}_Uebersicht_${String(i+1).padStart(2,'0')}.jpg`;
+function galHTML(list,o,empty){
+  return list.length?list.map(p=>`<figure><img id="im_${esc(p.id)}" alt="Foto ${esc(p.tag)}"><figcaption>${esc(p.tag)}${p.depth!=null?' · '+fmt(p.depth)+' m':''} · ${new Date(p.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</figcaption><input data-pn="${esc(p.id)}" data-o="${o}" placeholder="Notiz" value="${esc(p.note||'')}"><div class="row"><button data-pd="${esc(p.id)}" data-o="${o}">Speichern</button><button data-px="${esc(p.id)}" data-o="${o}">Löschen</button></div></figure>`).join(''):`<p class="hint" style="margin:0">${empty}</p>`;
+}
 async function renderPhotos(){
-  if(!cur)return;const ps=cur.photos||[],sid=cur.id;
-  $('gal').innerHTML=ps.length?ps.map(p=>`<figure><img id="im_${esc(p.id)}" alt="Foto ${esc(p.tag)}"><figcaption>${esc(p.tag)} · ${fmt(p.depth)} m · ${new Date(p.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</figcaption><input data-pn="${esc(p.id)}" placeholder="Notiz" value="${esc(p.note||'')}"><div class="row"><button data-pd="${esc(p.id)}">Speichern</button><button data-px="${esc(p.id)}">Löschen</button></div></figure>`).join(''):'<p class="hint" style="margin:0">Noch keine Fotos. Der Assistent fragt am Anfang und Ende danach, dazwischen jederzeit über „Foto hinzufügen“.</p>';
-  for(const p of ps){
-    if(cur?.id!==sid)return;
+  const pp=proj?.photos||[],sp=cur?.photos||[];
+  $('galP').innerHTML=galHTML(pp,'p','Noch kein Übersichtsfoto. Ein Foto vom ganzen Gelände hilft später bei der Zuordnung.');
+  if(cur)$('gal').innerHTML=galHTML(sp,'s','Noch keine Fotos. Der Assistent fragt am Anfang und Ende danach, dazwischen jederzeit über „Foto“.');
+  for(const p of [...pp,...sp]){
     try{if(!phUrls[p.id]){const b=await getPh(p.id);if(b)phUrls[p.id]=URL.createObjectURL(b)}
       const im=document.getElementById('im_'+p.id);if(im&&phUrls[p.id])im.src=phUrls[p.id];else if(im)im.alt='Foto nicht auf diesem Gerät';}catch(e){}
   }
@@ -924,17 +1003,19 @@ async function saveFile(name,blob){
   if(!window.claude?.use){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);return true}
   const dl=await window.claude.use('downloads');if(!dl)return false;try{await dl.save({filename:name,data:blob});return true}catch(e){return false}
 }
-const phName=(p,i)=>`DPL_${(cur.head.nr||'x').replace(/[^\w-]/g,'_')}_${String(i+1).padStart(2,'0')}_${p.tag.replace(/[^\wäöüÄÖÜß-]/g,'_')}_${fmt(p.depth)}m.jpg`;
-$('gal').addEventListener('click',async e=>{
-  const d=e.target.dataset;if(!d)return;
-  if(d.pd){const i=cur.photos.findIndex(p=>p.id===d.pd),b=await getPh(d.pd).catch(()=>null);if(b)await saveFile(phName(cur.photos[i],i),b)}
-  if(d.px){if(!await ask('Foto löschen?'))return;cur.photos=cur.photos.filter(p=>p.id!==d.px);try{await kv('ph:'+d.px,null)}catch(x){}touch();renderPhotos()}
-});
-$('gal').addEventListener('input',e=>{const id=e.target.dataset?.pn;if(!id)return;const p=cur.photos.find(p=>p.id===id);if(p){p.note=e.target.value;touch()}});
+const galClick=async e=>{
+  const d=e.target.dataset;if(!d||!d.o)return;const own=phOwner(d.o);if(!own)return;
+  if(d.pd){const i=own.photos.findIndex(p=>p.id===d.pd),b=await getPh(d.pd).catch(()=>null);if(b)await saveFile(phName(own.photos[i],i,own),b)}
+  if(d.px){if(!await ask('Foto löschen?'))return;own.photos=own.photos.filter(p=>p.id!==d.px);try{await kv('ph:'+d.px,null)}catch(x){}if(d.o==='p')touchP();else touch();renderPhotos();renderList()}
+};
+const galInput=e=>{const id=e.target.dataset?.pn,own=phOwner(e.target.dataset?.o);if(!id||!own)return;const p=own.photos.find(p=>p.id===id);if(p){p.note=e.target.value;if(e.target.dataset.o==='p')touchP();else touch()}};
+['gal','galP'].forEach(g=>{$(g).addEventListener('click',galClick);$(g).addEventListener('input',galInput)});
 $('phAll').onclick=async()=>{
-  const ps=cur?.photos||[];if(!ps.length){phMsg('Keine Fotos vorhanden.');return}
-  for(let i=0;i<ps.length;i++){const b=await getPh(ps[i].id).catch(()=>null);if(b){await saveFile(phName(ps[i],i),b);await new Promise(r=>setTimeout(r,400))}}
-  phMsg('Downloads gestartet. Manche Browser fragen bei mehreren Dateien nach.');
+  const jobs=[];(proj?.photos||[]).forEach((p,i)=>jobs.push([p,phName(p,i,proj)]));
+  ps().forEach(s=>(s.photos||[]).forEach((p,i)=>jobs.push([p,phName(p,i,s)])));
+  if(!jobs.length){msg('Keine Fotos im Projekt.');return}
+  for(const [p,n] of jobs){const b=await getPh(p.id).catch(()=>null);if(b){await saveFile(n,b);await new Promise(r=>setTimeout(r,400))}}
+  msg(`${jobs.length} Fotos: Downloads gestartet. Manche Browser fragen bei mehreren Dateien nach.`);
 };
 
 // Neigung über Schwerkraftvektor: Abweichung der Handy-Längsachse von der Lotrechten
@@ -1045,17 +1126,18 @@ function buildMap(){
     lmap=L.map('map',{zoomControl:true});
     const src={sat:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Luftbild © Esri, Maxar, Earthstar Geographics'],osm:['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap-Mitwirkende']}[$('base').value];
     base=L.tileLayer(src[0],{maxZoom:19,attribution:src[1]}).addTo(lmap);
-    const g=cur?.geo||all.find(s=>s.geo)?.geo;lmap.setView(g?[g.lat,g.lon]:[51.2,10.4],g?18:6);
+    const g=cur?.geo||ps().find(s=>s.geo)?.geo;lmap.setView(g?[g.lat,g.lon]:[51.2,10.4],g?18:6);
     if(window.claude?.use)pm('In der Claude-Ansicht werden keine Online-Karten geladen. Drohnenbild funktioniert, Karte über GitHub Pages.');
   }
   mlg=L.layerGroup().addTo(lmap);
   lmap.on('click',mapClick);
   drawMarkers();if(plan)planInfo();else if(!window.claude?.use)planInfo();
+  renderFlow();
 }
 function drawMarkers(){
   if(!lmap||!mlg)return;mlg.clearLayers();
   const pts=[];
-  all.forEach(s=>{
+  ps().forEach(s=>{
     if(!s.geo)return;let ll;
     if(plan){if(!plan.aff)return;let E=s.geo.E,N=s.geo.N;if(s.geo.zone!==plan.zone){const u=utm(s.geo.lat,s.geo.lon,plan.zone);E=u.E;N=u.N}const p=toP(E,N);ll=[-p.v,p.u]}
     else ll=[s.geo.lat,s.geo.lon];
@@ -1098,7 +1180,7 @@ $('ppS').onclick=async()=>{
   plan.pp=plan.pp||[];plan.pp[ppIdx]={...ppPix,E,N};plan.zone=z;
   if(plan.pp[0]&&plan.pp[1]){plan.aff=fromTwo(plan.pp[0],plan.pp[1]);plan.src='2 Passpunkte'}
   $('ppBox').classList.remove('on');
-  try{await kv('plan',plan)}catch(e){pm('Speichern des Lageplans nicht möglich.')}
+  try{await kv(planKey(),plan)}catch(e){pm('Speichern des Lageplans nicht möglich.')}
   planInfo();drawMarkers();
 };
 $('planF').onchange=async e=>{
@@ -1111,7 +1193,7 @@ $('planF').onchange=async e=>{
     const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));
     plan={blob,w:cv.width,h:cv.height,k,ow:bm.width,name:f.name,zone:cur?.geo?.zone||32,aff:null,pp:[]};
     if(planUrl)URL.revokeObjectURL(planUrl);planUrl=URL.createObjectURL(blob);
-    try{await kv('plan',plan)}catch(x){pm('Bild nur für diese Sitzung geladen, Speichern nicht möglich.')}
+    try{await kv(planKey(),plan)}catch(x){pm('Bild nur für diese Sitzung geladen, Speichern nicht möglich.')}
     buildMap();
   }catch(x){pm('Bild konnte nicht gelesen werden.')}
 };
@@ -1124,32 +1206,140 @@ $('wldF').onchange=async e=>{
   plan.aff={a:v[0]/k,d:v[1]/k,b:v[2]/k,e:v[3]/k,c:v[4],f:v[5]};plan.src='Worlddatei '+f.name;
   if(cur?.geo?.zone)plan.zone=cur.geo.zone;
   if(plan.aff.c<100000||plan.aff.c>900000)pm('Achtung: Worlddatei scheint nicht in UTM-Metern zu sein (Rechtswert ohne Zonenvorsatz erwartet).');
-  try{await kv('plan',plan)}catch(x){}
+  try{await kv(planKey(),plan)}catch(x){}
   planInfo();drawMarkers();
 };
 $('planDel').onclick=async()=>{
   if(!await ask('Drohnenbild und Verortung entfernen? Die Koordinaten der Sondierungen bleiben erhalten.'))return;
-  plan=null;if(planUrl)URL.revokeObjectURL(planUrl);planUrl=null;try{await kv('plan',null)}catch(e){}
+  plan=null;if(planUrl)URL.revokeObjectURL(planUrl);planUrl=null;try{await kv(planKey(),null)}catch(e){}
   buildMap();
 };
 $('base').onchange=buildMap;
 async function initPlan(){
-  try{const p=await kv('plan');if(p&&p.blob){plan=p;planUrl=URL.createObjectURL(p.blob)}}catch(e){}
+  plan=null;if(planUrl){URL.revokeObjectURL(planUrl);planUrl=null}
+  try{let p=await kv(planKey());
+    if(!p&&projs.length===1){const o=await kv('plan');if(o&&o.blob){p=o;await kv(planKey(),o);await kv('plan',null)}} // alter Einzel-Lageplan
+    if(p&&p.blob){plan=p;planUrl=URL.createObjectURL(p.blob)}}catch(e){}
   buildMap();
 }
 
-// boot
-all=loadLocal();
-showTab(tab);
-select(all[0]?.id);
-if(!all.length)renderList();
+// ---------- Projekte ----------
+const planKey=()=>'plan:'+(proj?.id||'x');
+const mkP=()=>({id:'P'+Date.now(),kind:'proj',upd:Date.now(),head:{datum:today()},photos:[]});
+// Ältere Daten ohne Projekt: nach dem damals eingetragenen Projektnamen gruppieren
+function migrate(){
+  all.forEach(s=>{
+    if(s.pid&&projs.some(p=>p.id===s.pid))return;
+    const h=s.head||{},name=h.projekt||'Projekt ohne Namen';
+    let p=projs.find(p=>p.legacy===name);
+    if(!p){p={...mkP(),id:'P'+Date.now()+Math.random().toString(36).slice(2,6),legacy:name,flowDone:true,
+      head:{name,auftraggeber:h.auftraggeber||'',ort:h.ort||'',datum:h.datum||today(),geraet:h.geraet||'',person:h.person||'',wetter:h.wetter||''}};projs.push(p)}
+    s.pid=p.id;
+  });
+}
+function renderStart(){
+  const L=projs.slice().sort((a,b)=>(b.upd||0)-(a.upd||0));
+  $('projList').innerHTML=L.length?L.map(p=>{const n=all.filter(s=>s.pid===p.id).length;return `<button data-p="${esc(p.id)}"><b>${esc(p.head.name||'Projekt ohne Namen')}</b><i>Öffnen ›</i><span>${p.head.ort?esc(p.head.ort)+' · ':''}${n} Sondierung${n===1?'':'en'} · zuletzt ${new Date(p.upd||Date.now()).toLocaleDateString('de-DE')}</span></button>`}).join(''):'<p class="hint" style="margin:0">Noch keine Projekte auf diesem Gerät.</p>';
+}
+$('projList').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openProj(b.dataset.p,'open')});
+function openProj(id,how){
+  proj=projs.find(p=>p.id===id)||null;cur=null;flow=null;
+  if(!proj){home();return}
+  renderPhead();initPlan();
+  if(how==='new'){startFlow()}
+  else{const L=ps();select(L[L.length-1]?.id);showTab('exp')}
+  renderList();renderPhotos();renderFlow();
+}
+function home(){
+  if(run){run.stop();run=null}if($('wiz').open)$('wiz').close();
+  proj=null;cur=null;flow=null;renderFlow();renderStart();renderList();window.scrollTo({top:0});
+}
+$('home').onclick=home;
+$('newP').onclick=()=>{const p=mkP();projs.unshift(p);proj=p;saveLocal();push(p);openProj(p.id,'new')};
+function renderPhead(){
+  if(!proj)return;
+  $('phead').innerHTML=PHEAD.map(([k,l,t])=>{
+    const v=esc(proj.head[k]??'');
+    if(t==='area')return `<label style="grid-column:1/-1">${l}<textarea id="p_${k}" rows="2">${v}</textarea></label>`;
+    return `<label>${l}<input id="p_${k}" type="${t==='date'?'date':'text'}" value="${v}"></label>`;
+  }).join('');
+}
+$('phead').addEventListener('input',e=>{const k=e.target.id.replace('p_','');if(!proj)return;proj.head[k]=e.target.value;touchP();$('hTitle').textContent=proj.head.name||'Projekt ohne Namen';if(k==='name')$('pMsg').textContent=''});
+$('delP').onclick=async()=>{
+  if(!proj)return;const L=ps();
+  if(!await ask(`Projekt „${proj.head.name||'ohne Namen'}“ mit ${L.length} Sondierung${L.length===1?'':'en'}, Fotos und Lageplan endgültig von diesem Gerät löschen?`))return;
+  const ids=new Set(L.map(s=>s.id));
+  [...(proj.photos||[]),...L.flatMap(s=>s.photos||[])].forEach(p=>kv('ph:'+p.id,null).catch(()=>{}));
+  kv(planKey(),null).catch(()=>{});
+  all=all.filter(s=>!ids.has(s.id));const pid=proj.id;projs=projs.filter(p=>p.id!==pid);saveLocal();
+  if(db&&uid){for(const id of [...ids,pid])try{await db.doc('data/users/'+uid+'/'+id).delete()}catch(e){}}
+  home();
+};
+
+// Geführter Projektstart: Projektdaten → Lageplan → Übersichtsfoto → erste Sondierung
+const FLOW=[
+  {t:'proj',h:'Projektdaten',p:'Projektname, Auftraggeber, Ort und Gerät eintragen. Diese Angaben gelten für alle Sondierungen des Projekts.'},
+  {t:'plan',h:'Lageplan',p:'Drohnenbild einfügen, wenn vorhanden. Mit Worlddatei ist es sofort verortet, sonst später über zwei Passpunkte. Ohne Drohnenbild dient die Online-Karte provisorisch.'},
+  {t:'foto',h:'Übersichtsfoto',p:'Ein Foto vom gesamten Untersuchungsgelände aufnehmen, möglichst mit markanten Punkten.'},
+  {t:'mess',h:'Bereit für die Messung',p:'Das Projekt ist eingerichtet. Gerät aufbauen, Kontrollen im Reiter Anleitung abhaken, dann die erste Sondierung starten.'}
+];
+let flow=null;
+function startFlow(){flow={i:0};showTab(FLOW[0].t);renderFlow();setTimeout(()=>$('p_name')?.focus(),50)}
+function endFlow(){if(!flow)return;flow=null;if(proj){proj.flowDone=true;touchP()}renderFlow()}
+function goFlow(d){
+  if(!flow)return;const st=FLOW[flow.i];
+  if(d>0&&st.t==='proj'&&!(proj.head.name||'').trim()){$('pMsg').textContent='Bitte zuerst einen Projektnamen eintragen.';$('p_name')?.focus();return}
+  flow.i=Math.max(0,Math.min(FLOW.length-1,flow.i+d));showTab(FLOW[flow.i].t);renderFlow();
+}
+function renderFlow(){
+  const el=$('flow');if(!flow||!proj){el.style.display='none';el.innerHTML='';return}
+  const st=FLOW[flow.i],n=FLOW.length,has=st.t==='plan'?!!plan:st.t==='foto'?(proj.photos||[]).length>0:true;
+  let act='';
+  if(st.t==='plan')act=`<button id="fAct" class="pri">${plan?'Anderes Drohnenbild wählen':'Drohnenbild wählen'}</button>`;
+  if(st.t==='foto')act=`<button id="fAct" class="pri">${has?'Weiteres Übersichtsfoto':'Übersichtsfoto aufnehmen'}</button>`;
+  if(st.t==='mess')act=`<button id="fAct" class="pri big">Erste Sondierung starten</button>`;
+  const next=st.t==='mess'?`<button id="fNext">Später</button>`:`<button id="fNext"${st.t==='proj'||has?' class="pri"':''}>${st.t==='proj'||has?'Weiter ›':'Überspringen ›'}</button>`;
+  el.style.display='';
+  el.innerHTML=`<div class="fc"><div class="steps">${FLOW.map((_,i)=>`<i class="${i<=flow.i?'on':''}"></i>`).join('')}</div>
+    <strong>Projekt einrichten · Schritt ${flow.i+1} von ${n}: ${st.h}</strong><p>${st.p}</p>
+    <div class="row">${flow.i?'<button id="fBack">‹ Zurück</button>':''}${act}${next}</div></div>`;
+  $('fBack')&&($('fBack').onclick=()=>goFlow(-1));
+  $('fNext').onclick=()=>{if(st.t==='mess')endFlow();else goFlow(1)};
+  if($('fAct'))$('fAct').onclick=()=>{if(st.t==='plan')$('planF').click();else if(st.t==='foto')takePhoto('Übersicht',false,'p');else nw()};
+}
+
+// Ergebnisübersicht: alle Sondierungen des Projekts im gleichen Maßstab
+function renderOverview(){
+  const L=ps();
+  if(!L.length){$('ov').innerHTML='<p class="hint" style="margin:0;grid-column:1/-1">Noch keine Sondierung in diesem Projekt. Im Reiter Messung starten.</p>';return}
+  const cs=L.map(calc),maxD=Math.max(1,Math.ceil(Math.max(...cs.map(c=>c.depth)))),maxN=Math.max(50,...cs.flatMap(c=>c.iv.map(x=>x.n)));
+  const nx=Math.ceil(maxN/10)*10,W=120,H=190,l=22,t=6,b=14,iw=W-l-4,ih=H-t-b,y=d=>t+d/maxD*ih,x=n=>l+n/nx*iw;
+  $('ov').innerHTML=L.map((s,j)=>{
+    const c=cs[j],mx=Math.max(0,...c.iv.map(v=>v.n));let g='';
+    for(let d=0;d<=maxD;d++)g+=`<line x1="${l}" x2="${W-4}" y1="${y(d)}" y2="${y(d)}" stroke="var(--line)" stroke-width=".6"/><text x="${l-3}" y="${y(d)+3}" text-anchor="end" font-size="8" fill="var(--mute)">${d}</text>`;
+    g+=`<line x1="${x(50)}" x2="${x(50)}" y1="${t}" y2="${t+ih}" stroke="var(--warn)" stroke-width=".6" stroke-dasharray="2 2"/>`;
+    c.iv.forEach(v=>{g+=`<rect x="${l}" y="${y(v.to-0.1)}" width="${Math.max(.8,x(v.n)-l)}" height="${Math.max(.6,y(0.1)-y(0)-.3)}" fill="${v.n>50?'var(--warn)':'var(--ink)'}"/>`});
+    const gw=num(s.head.gw);if(!isNaN(gw))g+=`<line x1="${l}" x2="${W-4}" y1="${y(gw)}" y2="${y(gw)}" stroke="#2a7bd4" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+    g+=`<text x="${x(nx)}" y="${H-3}" text-anchor="end" font-size="8" fill="var(--mute)">N10 ${nx}</text>`;
+    return `<button data-ov="${esc(s.id)}" class="${cur&&cur.id===s.id?'on':''}"><b>Nr. ${esc(s.head.nr||'?')}</b><span>${fmt(c.depth,1)} m · max N10 ${mx}${s.done?'':' · läuft'}</span><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rammdiagramm Sondierung Nr. ${esc(s.head.nr||'?')}">${g}</svg></button>`;
+  }).join('');
+}
+$('ov').addEventListener('click',e=>{const b=e.target.closest('[data-ov]');if(!b)return;select(b.dataset.ov);renderOverview();$('sndExp').scrollIntoView({behavior:'smooth',block:'start'})});
+$('csvAll').onclick=async()=>{
+  const L=ps();if(!L.length){msg('Noch keine Sondierung.');return}
+  const txt='﻿'+L.map(s=>csv(s,false)).join('\r\n\r\n'),fn=`DPL_${pslug()}_alle_${today()}.csv`;
+  if(await saveFile(fn,new Blob([txt],{type:'text/csv;charset=utf-8'})))msg('CSV aller Sondierungen gespeichert.');else msg('Download hier nicht möglich.');
+};
+
+// boot: immer mit dem Startbildschirm beginnen, nichts startet von selbst
+all=loadLocal();projs=loadProjs();migrate();saveLocal();
+showTab('mess');home();
 // Offline-Start über Service Worker (nur auf GitHub Pages, nicht in der Claude-Ansicht)
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude?.use){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{document.getElementById('offl').textContent='Offline-Start eingerichtet.'}).catch(()=>{});
 }
 const onl=()=>{const o=document.getElementById('offl');if(!navigator.onLine&&o)o.textContent='Ohne Netz: Aufnahme, Fotos und Drohnenbild gehen, Online-Karte nicht.'};addEventListener('offline',onl);onl();
 setSync('Nur auf diesem Gerät gespeichert');
-initPlan();
 (async()=>{
   try{
     if(!window.claude?.use)return;
@@ -1159,12 +1349,12 @@ initPlan();
     const to=new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),10000));
     const snap=await Promise.race([db.collection('data/users/'+uid).get(),to]);
     const remote=snap.docs.map(d=>({...JSON.parse(JSON.stringify(d.data())),id:d.id}));
-    const map=new Map(all.map(s=>[s.id,s]));
-    remote.forEach(r=>{const l=map.get(r.id);if(!l||(r.upd||0)>(l.upd||0))map.set(r.id,r)});
-    all=[...map.values()].sort((a,b)=>(b.upd||0)-(a.upd||0));
-    saveLocal();
-    all.forEach(s=>{const r=remote.find(x=>x.id===s.id);if(!r||(r.upd||0)<(s.upd||0))push(s)});
-    const keep=cur?.id;select(keep&&all.some(s=>s.id===keep)?keep:all[0]?.id);if(!all.length)renderList();
+    const merge=(loc,rem)=>{const m=new Map(loc.map(s=>[s.id,s]));rem.forEach(r=>{const l=m.get(r.id);if(!l||(r.upd||0)>(l.upd||0))m.set(r.id,r)});return [...m.values()]};
+    const rP=remote.filter(r=>r.kind==='proj'),rS=remote.filter(r=>r.kind!=='proj');
+    const pid=proj?.id,sid=cur?.id;
+    projs=merge(projs,rP);all=merge(all,rS).sort((a,b)=>(b.upd||0)-(a.upd||0));migrate();saveLocal();
+    [...projs,...all].forEach(s=>{const r=remote.find(x=>x.id===s.id);if(!r||(r.upd||0)<(s.upd||0))push(s)});
+    if(pid&&projs.some(p=>p.id===pid)){proj=projs.find(p=>p.id===pid);cur=all.find(s=>s.id===sid)||null;renderList();renderPhead()}else if(!proj){renderStart();renderList()}
     setSync('Gespeichert in Claude');
   }catch(e){setSync('Nur auf diesem Gerät gespeichert')}
 })();
