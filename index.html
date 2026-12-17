@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="DPL">
 <meta name="theme-color" content="#ff4f00">
 <title>DPL Feldaufnahme</title>
-<meta name="claude:search" content="Feld-App zur Aufnahme leichter Rammsondierungen (DPL) nach DIN EN ISO 22476-2. Pro Schlag tippt man auf einen großen Knopf, in dem ein Countdown den empfohlenen Takt (15–30 Schläge/min) vorgibt, optional mit Taktton; man schließt jeweils 10 cm ab und erhält N10, Schlagfolge, Unterbrechungen, Drehmoment je Meter und ein live gezeichnetes Rammdiagramm. Optik eines Messinstruments in Aluminium, Schwarz und Orange, Export als CSV. Auch: Rammsondierungsprotokoll, Schlagzähler, Sondierprotokoll.">
+<meta name="claude:search" content="Feld-App zur Aufnahme leichter Rammsondierungen (DPL) nach DIN EN ISO 22476-2. Pro Schlag tippt man auf einen großen Knopf, in dem ein Countdown den empfohlenen Takt (15–30 Schläge/min) vorgibt, optional mit Taktton; man schließt jeweils 10 cm ab und erhält N10, Schlagfolge, Unterbrechungen, Drehmoment je Meter und ein live gezeichnetes Rammdiagramm. Auf dem Handy übernimmt sie die GPS-Position als UTM-Koordinaten und misst die Neigung des Gestänges über den Lagesensor. Optik eines Messinstruments in Aluminium, Schwarz und Orange, Export als CSV. Auch: Rammsondierungsprotokoll, Schlagzähler, Sondierprotokoll.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -106,6 +106,14 @@ dialog::backdrop{background:#0008}
         <select id="takt"><option value="15">15/min (4,0 s)</option><option value="20" selected>20/min (3,0 s)</option><option value="25">25/min (2,4 s)</option><option value="30">30/min (2,0 s)</option></select>
       </label>
       <label><input type="checkbox" id="beep"> Taktton</label>
+      <button id="inc">Neigung messen</button>
+    </div>
+    <div class="tq" id="incBox">
+      <strong>Neigung der Führungsstange</strong>
+      <p class="hint" style="margin:4px 0 8px">Handy hochkant mit der langen Kante an die Führungsstange bzw. das herausragende Gestänge legen und ruhig halten.</p>
+      <div style="font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums" id="incV">–</div>
+      <p class="hint" id="incMsg" style="margin:4px 0 8px">Grenzen: über 2 % dokumentieren, über 5 % abbrechen (5.2).</p>
+      <div class="row" style="margin-top:0"><button class="pri" id="incS">In Kopfdaten übernehmen</button><button id="incX">Schließen</button></div>
     </div>
     <div class="row">
       <button class="pri" id="mark">10 cm erreicht (Taste M)</button>
@@ -128,6 +136,7 @@ dialog::backdrop{background:#0008}
 <section class="band">
   <div class="card">
     <h2>Kopfdaten und Abschluss</h2>
+    <div class="row" style="margin:0 0 12px"><button id="gps">GPS-Position übernehmen</button><span class="hint" id="gpsMsg" style="align-self:center;margin:0">Rechtswert und Hochwert in ETRS89 / UTM. Die Ansatzhöhe bitte nivellieren, GPS-Höhen sind zu ungenau.</span></div>
     <div class="grid" id="head"></div>
   </div>
 </section>
@@ -169,7 +178,7 @@ const LS='dpl-feld-v1';
 const PAUSE=300000;
 const HEAD=[
  ['projekt','Projekt / Auftrag'],['nr','Sondierung Nr.'],['auftraggeber','Auftraggeber'],['ort','Ort / Lage'],
- ['x','x-Koordinate'],['y','y-Koordinate'],['z','Ansatzhöhe m NHN'],['datum','Datum','date'],
+ ['x','Rechtswert / x'],['y','Hochwert / y'],['crs','Koordinatensystem / Genauigkeit'],['z','Ansatzhöhe m NHN'],['datum','Datum','date'],
  ['geraet','Gerät (Hersteller, Nr.)'],['spitze','Spitze','sel:verloren|fest'],['amboss','Amboss','sel:fest|aufgesteckt'],['gestaenge','Gestänge','sel:hohl|massiv'],
  ['dVor','Spitzen-Ø vor Versuch mm','num'],['dNach','Spitzen-Ø nach Versuch mm','num'],['start','Vorbohrtiefe / Ansatz m','num'],['neigung','Neigung %','num'],
  ['wetter','Wetter'],['gw','Grundwasser m u. Ansatz','num'],['grund','Grund für Versuchsende','sel:|Zieltiefe erreicht|N10 > 100|N10 > 50 über 1 m|Neigung > 5 %|Hindernis|Sonstiges'],['verf','Verfüllung'],
@@ -414,6 +423,56 @@ $('csv').onclick=async()=>{
   if(!dl){msg('Download hier nicht verfügbar, bitte „CSV kopieren“ nutzen.');return}
   try{await dl.save({filename:fn,data:csv()});msg('CSV gespeichert.')}catch(e){msg('Download abgebrochen.')}
 };
+
+// GPS → ETRS89 / UTM (WGS84-Ellipsoid, für GPS-Genauigkeit gleichwertig)
+function utm(lat,lon){
+  const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep=e2/(1-e2),r=Math.PI/180;
+  const zone=Math.floor((lon+180)/6)+1,l0=((zone-1)*6-177)*r,p=lat*r;
+  const s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),N=a/Math.sqrt(1-e2*s*s),T=t*t,C=ep*c*c,A=c*(lon*r-l0);
+  const M=a*((1-e2/4-3*e2**2/64-5*e2**3/256)*p-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
+  const E=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120)+500000;
+  let Y=k0*(M+N*t*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep)*A**6/720));
+  if(lat<0)Y+=1e7;
+  return {zone,E,N:Y};
+}
+const gm=t=>$('gpsMsg').textContent=t;
+$('gps').onclick=()=>{
+  if(!cur)return;
+  if(!navigator.geolocation){gm('GPS ist in diesem Browser nicht verfügbar.');return}
+  gm('Position wird bestimmt …');
+  navigator.geolocation.getCurrentPosition(p=>{
+    const {latitude:la,longitude:lo,accuracy:ac}=p.coords,u=utm(la,lo);
+    cur.head.x=String(Math.round(u.E));cur.head.y=String(Math.round(u.N));
+    cur.head.crs=`ETRS89 / UTM ${u.zone}${la>=0?'N':'S'}, GPS ±${Math.round(ac)} m (${la.toFixed(6)}, ${lo.toFixed(6)})`;
+    renderHead();touch();render();
+    gm(ac>10?`Übernommen, aber ungenau (±${Math.round(ac)} m). Für Lageplan einmessen.`:`Übernommen, Genauigkeit ±${Math.round(ac)} m.`);
+  },e=>gm(e.code===1?'Standortzugriff abgelehnt. In der Claude-Ansicht ist GPS gesperrt, auf GitHub Pages im Browser erlauben.':'Position nicht bestimmbar: '+e.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+
+// Neigung über Schwerkraftvektor: Abweichung der Handy-Längsachse von der Lotrechten
+let incPct=null,incBuf=[],incT=null;
+const im=t=>$('incMsg').textContent=t;
+function onMot(e){
+  const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
+  clearTimeout(incT);
+  incBuf.push([g.x,g.y,g.z]);if(incBuf.length>30)incBuf.shift();
+  const m=[0,1,2].map(i=>incBuf.reduce((s,v)=>s+v[i],0)/incBuf.length),n=Math.hypot(...m);if(!n)return;
+  const th=Math.acos(Math.min(1,Math.abs(m[1])/n));incPct=Math.tan(th)*100;
+  const v=$('incV');v.textContent=incPct>99?'> 99 %':fmt(incPct,1)+' %';
+  v.style.color=incPct>5?'var(--warn)':incPct>2?'var(--acc)':'var(--ok)';
+  im(incPct>5?'Über 5 %: Sondierung muss abgebrochen werden (5.2).':incPct>2?'Über 2 %: Abweichung dokumentieren (5.2).':'Innerhalb 2 %.');
+}
+function stopInc(){removeEventListener('devicemotion',onMot);clearTimeout(incT);$('incBox').classList.remove('on')}
+$('inc').onclick=async()=>{
+  incBuf=[];incPct=null;$('incV').textContent='–';$('incV').style.color='';$('incBox').classList.add('on');
+  if(typeof DeviceMotionEvent==='undefined'){im('Kein Lagesensor in diesem Browser.');return}
+  try{if(typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){im('Zugriff auf den Lagesensor abgelehnt.');return}}}
+  catch(e){im('Zugriff auf den Lagesensor nicht möglich.');return}
+  im('Messung läuft …');addEventListener('devicemotion',onMot);
+  incT=setTimeout(()=>im('Keine Sensordaten. Am Rechner und in der Claude-Ansicht gibt es keinen Lagesensor, bitte auf dem Handy über GitHub Pages öffnen.'),3000);
+};
+$('incS').onclick=()=>{if(incPct==null||!cur)return;cur.head.neigung=fmt(incPct,1);renderHead();touch();render();stopInc()};
+$('incX').onclick=stopInc;
 
 // boot
 all=loadLocal();
