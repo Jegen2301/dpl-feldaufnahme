@@ -69,6 +69,29 @@ td.w{color:var(--warn);font-weight:700}
 .list button.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 .empty{text-align:center;padding:40px 16px}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.place{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:38px;padding:6px 12px;font-size:14px}.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}.chips button.ok::after{content:' ✓';color:var(--ok)}.chips button.on.ok::after{color:#fff}
+button.act{outline:3px solid var(--acc);outline-offset:1px}
+.sm-pin{width:22px;height:22px;border-radius:50%;background:#0d0e10;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}.sm-pin.on{background:#ff4f00;width:26px;height:26px}
+.me-dot{width:16px;height:16px;border-radius:50%;background:#2a7bd4;border:3px solid #fff;box-shadow:0 0 0 6px rgba(42,123,212,.25)}
+#report{display:none}
+@media print{
+  body>*:not(#report){display:none!important}
+  #report{display:block;font:11pt/1.4 Geist,system-ui,sans-serif;color:#000}
+  #report header{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  #report h1{font-size:20pt;margin:2px 0 0}#report h2{font-size:14pt;margin:16px 0 6px}#report h3{font-size:11pt;margin:12px 0 4px}
+  #report .rs{break-before:page}
+  #report table{border-collapse:collapse;width:100%;font-size:9pt}#report th,#report td{border:1px solid #bbb;padding:2px 5px;text-align:left}
+  #report .rt td{text-align:right}#report .rt td:last-child{text-align:left}#report .rt td.w{color:#c0392b;font-weight:700}
+  #report .rkv th{width:38%;background:#f2f2f2;font-weight:600}
+  #report .rch{width:100%;max-height:150mm;break-inside:avoid}
+  #report .rplan{width:100%;max-height:170mm}
+  #report .rov{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#report .rov>div{border:1px solid #bbb;border-radius:6px;padding:4px;break-inside:avoid;font-size:8pt}#report .rov svg{width:100%}#report .rov b{display:block}
+  #report .rgal{display:grid;grid-template-columns:1fr 1fr;gap:8px}#report figure{margin:0;break-inside:avoid}#report img{width:100%;max-height:90mm;object-fit:contain}#report figcaption{font-size:8pt}#report figcaption span{color:#666}
+  #report .rm{font-size:9pt;color:#333}
+  @page{size:A4;margin:14mm}
+}
+#beepHelp ul{margin:6px 0 10px;padding-left:18px}#beepHelp li{margin:3px 0}
 .refm{background:#2a7bd4;border:2px solid #fff;transform:rotate(45deg);border-radius:2px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .gal figure{margin:0;display:grid;gap:4px}
@@ -183,7 +206,8 @@ button.dng{color:var(--warn);border-color:var(--warn)}
     <p class="hint">Die App führt dich durch Projektdaten, Lageplan und Übersichtsfoto. Danach startest du die erste Sondierung selbst.</p>
     <h2 style="margin-top:22px">Bestehendes Projekt öffnen</h2>
     <div class="plist" id="projList"></div>
-    <div class="row"><button id="demo">Beispielprojekt laden</button></div>
+    <div class="row"><label class="btnf">Projekt importieren (.json)<input type="file" id="impF" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label><button id="demo">Beispielprojekt laden</button></div>
+    <p class="hint" id="impMsg"></p>
   </div>
 </section>
 
@@ -237,11 +261,13 @@ button.dng{color:var(--warn);border-color:var(--warn)}
       <label><input type="checkbox" id="beep"> Taktton</label>
       <button id="beepT">Ton testen</button>
     </div>
+    <div class="tq" id="beepHelp"></div>
     <div class="row">
       <button class="pri" id="mark">10 cm erreicht (Taste M)</button>
       <button id="undo">Rückgängig</button>
     </div>
     <div class="alerts" id="alerts"></div>
+    <p class="hint incl" id="incList"></p>
     <div class="row">
       <button id="pz">Pause</button>
       <button id="rotNow">Gestänge gedreht</button>
@@ -254,7 +280,7 @@ button.dng{color:var(--warn);border-color:var(--warn)}
       <p class="hint" style="margin:4px 0 8px">Handy hochkant halten und mit der flachen Seite (Rückseite) an die Führungsstange bzw. das herausragende Gestänge anlegen, ruhig halten.</p>
       <div style="font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums" id="incV">–</div>
       <p class="hint" id="incMsg" style="margin:4px 0 8px">Grenzen: über 2 % dokumentieren, über 5 % abbrechen (5.2).</p>
-      <div class="row" style="margin-top:0"><button class="pri" id="incS">In Projektdaten übernehmen</button><button id="incX">Schließen</button></div>
+      <div class="row" style="margin-top:0"><label style="flex:1 1 140px">oder von Hand %<input id="incM" inputmode="decimal" placeholder="z. B. 1,5"></label><button class="pri" id="incS" style="align-self:end">Bei aktueller Tiefe speichern</button><button id="incX">Schließen</button></div>
     </div>
   </div>
   <div class="card">
@@ -289,7 +315,7 @@ button.dng{color:var(--warn);border-color:var(--warn)}
   </div>
 </section>
 </div>
-<section class="band"><div class="row" style="margin-top:0"><button id="delP" class="dng">Ganzes Projekt löschen</button></div></section>
+<section class="band"><div class="row" style="margin-top:0"><button id="expP">Projekt sichern (.json)</button><button id="delP" class="dng">Ganzes Projekt löschen</button></div></section>
 </div>
 
 <!-- Lageplan -->
@@ -303,11 +329,17 @@ button.dng{color:var(--warn);border-color:var(--warn)}
       <label class="btnf">Worlddatei (.jgw/.pgw/.tfw)<input type="file" id="wldF" accept=".jgw,.pgw,.tfw,.wld,.jpgw,.pngw" style="position:absolute;opacity:0;width:1px;height:1px"></label>
       <button id="pp1">Passpunkt 1</button>
       <button id="pp2">Passpunkt 2</button>
-      <button id="setPos">Sondierpunkt antippen</button>
+      <button id="locMe">◎ Mein Standort</button>
       <select id="base" style="width:auto;min-width:150px" aria-label="Kartengrundlage"><option value="sat">Luftbild (Esri)</option><option value="osm">Karte (OpenStreetMap)</option></select>
       <button id="planDel">Drohnenbild entfernen</button>
     </div>
-    <p class="hint" id="planMsg" style="margin:0 0 10px">Alle Sondierungen mit Koordinaten werden markiert, die aktuelle in Orange.</p>
+    <div class="place" id="placeBox">
+      <strong>Sondierungen im Plan verorten</strong>
+      <p class="hint" style="margin:2px 0 8px">Sondierung antippen, dann ihre Stelle im Plan antippen. Punkte lassen sich mit dem Finger verschieben. Nützlich, wenn das GPS zu ungenau ist.</p>
+      <div class="chips" id="placeList"></div>
+      <div class="row" style="margin:8px 0 0"><button id="placeNew">+ Neuer Punkt (geplante Sondierung)</button><button id="placeDel">Position der gewählten löschen</button></div>
+    </div>
+    <p class="hint" id="planMsg" style="margin:0 0 10px">Die gewählte Sondierung ist orange, verortete schwarz, Referenzpunkte blau.</p>
     <div class="tq" id="ppBox">
       <strong id="ppT">Passpunkt 1</strong>
       <p class="hint" style="margin:4px 0 8px">Koordinate des angetippten Bildpunkts in ETRS89 / UTM. Auf dem Punkt stehen und GPS nutzen, oder eingemessene Werte eintragen.</p>
@@ -354,9 +386,11 @@ button.dng{color:var(--warn);border-color:var(--warn)}
     <div class="row">
       <button class="pri" id="csvAll">CSV aller Sondierungen</button>
       <button id="phAll">Alle Fotos herunterladen</button>
+      <button id="pdfAll">PDF-Bericht (Projekt)</button>
+      <button id="expP2">Projekt sichern (.json)</button>
     </div>
     <p class="hint" id="msg"></p>
-    <p class="hint">Die Daten liegen nur auf diesem Gerät. Nach jedem Einsatz CSV und Fotos sichern.</p>
+<p class="hint">Die Daten liegen im Speicher des Browsers auf diesem Gerät. „Projekt sichern“ erzeugt eine Datei mit allen Messwerten, Fotos und dem Drohnenbild; die lässt sich auf einem anderen Gerät wieder importieren. Nach jedem Einsatz sichern.</p>
   </div>
 </section>
 <div id="sndExp">
@@ -366,9 +400,11 @@ button.dng{color:var(--warn);border-color:var(--warn)}
     <div class="row" style="margin-top:0">
       <button id="csv">CSV dieser Sondierung</button>
       <button id="copy">CSV kopieren</button>
+      <button class="pri" id="pdf">PDF dieser Sondierung</button>
     </div>
     <h3 class="h3">Messprotokoll</h3>
-    <div class="scroll"><table id="tbl"><thead><tr><th>Tiefe bis m</th><th>N10</th><th>Dauer s</th><th>Schläge/min</th><th>Drehmoment N·m</th><th>Hinweis</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table id="tbl"><thead><tr><th>Tiefe bis m</th><th>N10</th><th>Dauer s</th><th>Schläge/min</th><th>Drehmoment N·m</th><th>Neigung %</th><th>Hinweis</th></tr></thead><tbody></tbody></table></div>
+    <p class="hint">„unter Bereich“: N10 &lt; 3, „über Bereich“: N10 &gt; 50 (rot). Empfohlener Auswertebereich der DPL ist N10 = 3 bis 50 nach DIN EN ISO 22476-2. Darunter ist der Widerstand zu gering, darüber zu hoch für eine verlässliche Auswertung; bei dauerhaft über 50 eine schwerere Sonde (DPM/DPH) erwägen. Schläge/min rot: außerhalb 15–30/min.</p>
     <h3 class="h3">Unterbrechungen über 5 min</h3>
     <div id="pauses"></div>
     <div id="pzList"></div>
@@ -487,7 +523,7 @@ const HEAD=[
  ['nr','Sondierung Nr.'],
  ['x','Rechtswert / x'],['y','Hochwert / y'],['crs','Koordinatensystem / Genauigkeit'],['z','Ansatzhöhe m NHN'],['datum','Datum','date'],
  ['spitze','Spitze','sel:verloren|fest'],['amboss','Amboss','sel:fest|aufgesteckt'],['gestaenge','Gestänge','sel:hohl|massiv'],
- ['dVor','Spitzen-Ø vor Versuch mm','num'],['dNach','Spitzen-Ø nach Versuch mm','num'],['start','Vorbohrtiefe / Ansatz m','num'],['neigung','Neigung %','num'],
+ ['dVor','Spitzen-Ø vor Versuch mm','num'],['dNach','Spitzen-Ø nach Versuch mm','num'],['start','Vorbohrtiefe / Ansatz m','num'],
  ['gw','Grundwasser m u. Ansatz','num'],['grund','Grund für Versuchsende','sel:|Zieltiefe erreicht|N10 > 100|N10 > 50 über 1 m|Neigung > 5 %|Hindernis|Sonstiges'],['verf','Verfüllung'],
  ['notiz','Besonderheiten','area']
 ];
@@ -572,8 +608,9 @@ function showTab(t){
   if(!$('p_'+t))t='mess';tab=t;try{localStorage.setItem(TABK,t)}catch(e){}
   document.querySelectorAll('.tabs [role=tab]').forEach(b=>{const on=b.dataset.t===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
   document.querySelectorAll('.tab').forEach(p=>p.classList.toggle('on',p.id==='p_'+t));
+  if(t==='mess')draw();
   if(t==='exp')renderOverview();
-  if(t==='plan')setTimeout(()=>{try{lmap?.invalidateSize();drawMarkers();if(lmap&&!plan&&cur?.geo)lmap.setView([cur.geo.lat,cur.geo.lon],Math.max(lmap.getZoom(),17))}catch(e){}},30);
+  if(t==='plan')setTimeout(()=>{try{lmap?.invalidateSize();drawMarkers();if(lmap&&!plan&&cur?.geo&&!lmap.getBounds().contains([cur.geo.lat,cur.geo.lon]))lmap.panTo([cur.geo.lat,cur.geo.lon])}catch(e){}},30);
   window.scrollTo({top:0});
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.t)});
@@ -609,7 +646,7 @@ function render(){
   if(b.length-rotB(cur)>=50)al.push(['w',`Seit dem letzten Drehen ${b.length-rotB(cur)} Schläge: Gestänge 1,5 Umdrehungen drehen (5.3).`]);
   if(!b.length){const ck=Object.values(cur.checks||{}).filter(Boolean).length;if(ck<CKN)al.push(['w',`Kontrollen vor Beginn: ${ck} von ${CKN} abgehakt (Reiter Anleitung).`])}
   if(paused(cur))al.push(['w','Messung pausiert. Schläge werden erst nach „Messung fortsetzen“ gezählt.']);
-  const ng=parseFloat(String(cur.head.neigung||'').replace(',','.'));
+  const ng=Math.max(-1,...(cur.incl||[]).map(q=>q.pct));
   if(ng>5)al.push(['w','Neigung über 5 %: Sondierung muss abgebrochen werden (5.2).']);
   else if(ng>2)al.push(['w','Neigung über 2 %: Abweichung wird im Protokoll vermerkt (5.2).']);
   if(r&&(r<15||r>30))al.push(['w',`Schlagfolge ${Math.round(r)}/min liegt außerhalb 15–30/min (5.3).`]);
@@ -618,12 +655,7 @@ function render(){
   if(!al.length&&b.length)al.push(['o','Alles im Normbereich.']);
   $('alerts').innerHTML=al.map(([k,t])=>`<div class="al ${k}">${esc(t)}</div>`).join('');
   // table
-  $('tbl').tBodies[0].innerHTML=c.iv.slice().reverse().map(x=>{
-    const m=Math.round(x.to),isM=Math.abs(x.to-m)<1e-6,tq=isM?cur.torque[m]:null;
-    const p=c.pauses.filter(p=>p.i>x.first&&p.i<x.last).length;
-    const h=[x.n>50?'über Bereich':'',x.n<3?'unter Bereich':'',p?'Unterbrechung':''].filter(Boolean).join(', ');
-    return `<tr><td>${fmt(x.to)}</td><td class="${x.n>50?'w':''}">${x.n}</td><td>${x.dur?Math.round(x.dur):'–'}</td><td class="${x.rate&&(x.rate<15||x.rate>30)?'w':''}">${x.rate?Math.round(x.rate):'–'}</td><td>${isM?(tq!=null?esc(tq):'<button data-tq="'+m+'">eintragen</button>'):''}</td><td style="text-align:left">${esc(h)}</td></tr>`;
-  }).join('')||'<tr><td colspan="6" style="text-align:left">Noch kein 10-cm-Abschnitt abgeschlossen.</td></tr>';
+  $('tbl').tBodies[0].innerHTML=protoRows(cur,true);
   // pauses
   const mp=(cur.pz||[]).map(p=>`<div class="row" style="margin-top:4px"><div>Pause bei ${fmt(p.depth)} m, ${new Date(p.from).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr, ${p.to?mmss(p.to-p.from)+' min':'läuft'}${p.why?' · '+esc(p.why):''}</div></div>`).join('');
   const rt=(cur.rot||[]).map(r=>`<div class="row" style="margin-top:4px"><div>Gedreht bei ${fmt(r.depth)} m (${esc(r.typ)})${r.nm!=null?', '+esc(r.nm)+' N·m':''}</div></div>`).join('');
@@ -631,7 +663,21 @@ function render(){
   $('pauses').innerHTML=c.pauses.length?c.pauses.map(p=>`<div class="row" style="align-items:end"><div style="flex:1 1 220px">Bei ${fmt(p.depth)} m, ${new Date(p.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr, Dauer ${Math.round(p.dur/60000)} min</div><label style="flex:2 1 220px">Grund / Gestängewechsel<input data-pr="${p.i}" value="${esc(cur.reasons[p.i]||'')}"></label></div>`).join(''):'<p class="hint" style="margin:0">Keine. Pausen über 5 min zwischen zwei Schlägen werden automatisch erfasst (5.3).</p>';
   draw();renderList();
   if(typeof drawMarkers==='function')drawMarkers();
+  renderRefs();
+  renderChecks();
+  renderIncl();
+  renderPlace();
   if(tab==='exp')renderOverview();
+}
+function inclAt(s,to){const st=calc(s).st;return (s.incl||[]).filter(q=>Math.abs(Math.max(q.depth,st+0.1)-to)<0.05)}
+function protoRows(cur,ui){
+  const c=calc(cur);
+  return c.iv.slice().reverse().map(x=>{
+    const m=Math.round(x.to),isM=Math.abs(x.to-m)<1e-6,tq=isM?cur.torque[m]:null;
+    const p=c.pauses.filter(p=>p.i>x.first&&p.i<x.last).length,inc=inclAt(cur,x.to);
+    const h=[x.n>50?'über Bereich (N10 > 50)':'',x.n<3?'unter Bereich (N10 < 3)':'',p?'Unterbrechung':''].filter(Boolean).join(', ');
+    return `<tr><td>${fmt(x.to)}</td><td class="${x.n>50?'w':''}">${x.n}</td><td>${x.dur?Math.round(x.dur):'–'}</td><td class="${x.rate&&(x.rate<15||x.rate>30)?'w':''}">${x.rate?Math.round(x.rate):'–'}</td><td>${isM?(tq!=null?esc(tq):(ui?'<button data-tq="'+m+'">eintragen</button>':'–')):''}</td><td class="${inc.some(q=>q.pct>5)?'w':''}">${inc.map(q=>fmt(q.pct,1)).join(' / ')}</td><td style="text-align:left">${esc(h)}</td></tr>`;
+  }).join('')||'<tr><td colspan="7" style="text-align:left">Noch kein 10-cm-Abschnitt abgeschlossen.</td></tr>';
 }
 function tick(){
   if(!cur)return;const b=cur.blows;
@@ -660,7 +706,7 @@ const audio=()=>{ // Audio nur innerhalb einer echten Nutzergeste freischalten (
 };
 ['pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,audio,{capture:true,passive:true}));
 $('beep').onchange=e=>{beepOn=e.target.checked;saveTakt();audio();if(beepOn)setTimeout(beep,60)};
-$('beepT').onclick=()=>{if(!beepOn){beepOn=true;$('beep').checked=true;saveTakt()}audio();setTimeout(beep,60)};
+$('beepT').onclick=()=>{if(!beepOn){beepOn=true;$('beep').checked=true;saveTakt()}audio();setTimeout(beep,60);setTimeout(beepHelp,400)};
 function beep(){
   if(!beepOn||!ac||ac.state!=='running')return;
   try{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=1000;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)}catch(e){}
@@ -686,7 +732,11 @@ requestAnimationFrame(cd);
 const svg=$('chart');
 function draw(){
   if(!cur)return;
-  const W=svg.clientWidth||600,H=svg.clientHeight||480,c=calc(cur);
+  const W=svg.clientWidth||600,H=svg.clientHeight||480;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=chartSVG(cur,W,H);
+}
+function chartSVG(cur,W,H){
+  const c=calc(cur);
   const L=46,R=14,T=34,B=28,iw=W-L-R,ih=H-T-B;
   const maxD=Math.max(2,Math.ceil(c.depth+0.2)),maxN=Math.max(50,...c.iv.map(x=>x.n),c.open);
   const nx=Math.ceil(maxN/10)*10;
@@ -705,8 +755,9 @@ function draw(){
   if(!isNaN(gw))s+=`<line x1="${L}" x2="${W-R}" y1="${y(gw)}" y2="${y(gw)}" stroke="#2a7bd4" stroke-dasharray="6 4" stroke-width="2"/><text x="${W-R-4}" y="${y(gw)-6}" text-anchor="end" font-size="13" fill="#2a7bd4">GW ${fmt(gw)} m</text>`;
   for(let v=0;v<=tx;v+=tx/2)s+=`<text x="${xt(v)}" y="${T-12}" text-anchor="middle" font-size="12" fill="var(--acc)">${v}</text>`;
   Object.entries(cur.torque).forEach(([m,v])=>{v=Number(v);if(isNaN(v))return;s+=`<circle cx="${xt(v)}" cy="${y(Number(m))}" r="6" fill="var(--acc)"/>`});
-  s+=`<text x="${L}" y="14" font-size="12" fill="var(--mute)">Tiefe m ↓ · N10 →</text><text x="${W-R}" y="14" text-anchor="end" font-size="12" fill="var(--acc)">Drehmoment N·m</text>`;
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  (cur.incl||[]).forEach(q=>{const yy=y(q.depth),col=q.pct>5?'var(--warn)':'#2a7bd4';s+=`<path d="M${W-R} ${yy}l-7 -5v10z" fill="${col}"/><text x="${W-R-10}" y="${yy+4}" text-anchor="end" font-size="12" font-weight="600" fill="${col}">∠ ${fmt(q.pct,1)} %</text>`});
+  s+=`<text x="${L}" y="14" font-size="12" fill="var(--mute)">Tiefe m ↓ · N10 →</text><text x="${W-R}" y="14" text-anchor="end" font-size="12" fill="var(--acc)">● Drehmoment N·m · <tspan fill="#2a7bd4">∠ Neigung</tspan></text>`;
+  return s;
 }
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
@@ -760,6 +811,7 @@ function csv(s=cur,bom=true){
   c.iv.forEach(x=>{const m=Math.round(x.to),isM=Math.abs(x.to-m)<1e-6;L.push([fmt(x.to-0.1),fmt(x.to),x.n,x.dur?Math.round(x.dur):'',x.rate?Math.round(x.rate):'',isM&&s.torque[m]!=null?s.torque[m]:''])});
   L.push([]);L.push(['Unterbrechungen > 5 min','Tiefe m','Beginn','Dauer min','Grund']);
   c.pauses.forEach(p=>L.push(['',fmt(p.depth),new Date(p.t).toLocaleString('de-DE'),Math.round(p.dur/60000),s.reasons[p.i]||'']));
+  if(s.incl?.length){L.push([]);L.push(['Neigung','Tiefe m','Neigung %','Quelle','Zeit']);s.incl.forEach(q=>L.push(['',fmt(q.depth),fmt(q.pct,1),q.src||'',new Date(q.t).toLocaleString('de-DE')]))}
   if(s.pz?.length){L.push([]);L.push(['Pausen','Tiefe m','Beginn','Ende','Dauer min:s','Grund']);s.pz.forEach(p=>L.push(['',fmt(p.depth),new Date(p.from).toLocaleString('de-DE'),p.to?new Date(p.to).toLocaleString('de-DE'):'',p.to?mmss(p.to-p.from):'',p.why||'']))}
   if(s.rot?.length){L.push([]);L.push(['Gestaenge gedreht','Tiefe m','Zeit','nach Schlag Nr.','Drehmoment Nm']);s.rot.forEach(r=>L.push([r.typ,fmt(r.depth),new Date(r.t).toLocaleString('de-DE'),r.b,r.nm??'']))}
   L.push([]);L.push(['Kontrollen vor Beginn',...[...document.querySelectorAll('#ckList [data-ck]')].map(i=>i.closest('label').querySelector('span').firstChild.textContent.trim()+': '+((s.checks||{})[i.dataset.ck]?'ja':'nein'))]);
@@ -809,9 +861,9 @@ $('demo').onclick=()=>{
   projs.unshift(p);proj=p;
   const profs=[[2,3,3,4,4,5,4,6,7,8,9,8,10,12,14,13,12,11,15,18,20,22,19,17,24,28,30,27,25,23],[3,4,5,5,6,8,9,11,12,14,16,15,18,21,25,30,34,38,42,47],[1,2,2,2,3,3,4,3,4,5,5,6,6,7,8,8,9,11,12,13,15,16,18,19,21,24,26,29,33,36,41,45]];
   profs.forEach((prof,j)=>{
-    const s=mk();s.id+=j;s.head={...s.head,dVor:'35,7',neigung:'1',gw:j===1?'':'1,6',grund:'Zieltiefe erreicht'};s.done=true;
+    const s=mk();s.id+=j;s.head={...s.head,dVor:'35,7',gw:j===1?'':'1,6',grund:'Zieltiefe erreicht'};s.done=true;
     let t=Date.now()-3600000*(3-j);prof.forEach(n=>{for(let i=0;i<n;i++){t+=2400+Math.random()*900;s.blows.push(t)}s.marks.push(s.blows.length);t+=8000});
-    s.torque={1:15+j*5,2:30+j*5};all.unshift(s);
+    s.torque={1:15+j*5,2:30+j*5};s.incl=[{depth:0,pct:1+j*0.4,t:Date.now(),src:'Lagesensor'},{depth:1,pct:1.4+j*0.6,t:Date.now(),src:'Lagesensor'}];all.unshift(s);
   });
   saveLocal();openProj(p.id,'open');
 };
@@ -1040,7 +1092,15 @@ $('inc').onclick=async()=>{
   im('Messung läuft …');addEventListener('devicemotion',onMot);
   incT=setTimeout(()=>im('Keine Sensordaten. Am Rechner und in der Claude-Ansicht gibt es keinen Lagesensor, bitte auf dem Handy über GitHub Pages öffnen.'),3000);
 };
-$('incS').onclick=()=>{if(incPct==null||!cur)return;cur.head.neigung=fmt(incPct,1);renderHead();touch();render();stopInc()};
+$('incS').onclick=()=>{
+  if(!cur)return;const hand=num($('incM').value),v=!isNaN(hand)?hand:incPct;
+  if(v==null||isNaN(v)){im('Noch kein Messwert. Sensor abwarten oder Wert von Hand eintragen.');return}
+  cur.incl=cur.incl||[];cur.incl.push({depth:calc(cur).depth,pct:Math.round(v*10)/10,t:Date.now(),src:!isNaN(hand)?'von Hand':'Lagesensor'});
+  $('incM').value='';touch();render();stopInc();
+};
+function renderIncl(){
+  const L=cur?.incl||[];$('incList').innerHTML=L.length?'Neigung: '+L.map(q=>`<span class="${q.pct>5?'bad':q.pct>2?'mid':''}">${fmt(q.pct,1)} % bei ${fmt(q.depth)} m</span>`).join(' · '):'';
+}
 $('incX').onclick=stopInc;
 
 function renderRefs(){
@@ -1112,6 +1172,9 @@ function planInfo(){
   if(plan.pp?.[0]&&plan.pp?.[1]){const d=Math.hypot(plan.pp[0].E-plan.pp[1].E,plan.pp[0].N-plan.pp[1].N);t+=` Passpunktabstand ${Math.round(d)} m${d<30?' – zu kurz, Lage ungenau':''}.`}
   pm(t);
 }
+const TILES={sat:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Luftbild © Esri, Maxar, Earthstar Geographics'],osm:['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap-Mitwirkende']};
+let mapView=null,meLL=null,meLayer=null;
+function setBase(){if(!lmap||plan)return;if(base)lmap.removeLayer(base);const t=TILES[$('base').value]||TILES.sat;base=L.tileLayer(t[0],{maxZoom:20,maxNativeZoom:19,attribution:t[1]}).addTo(lmap)}
 function buildMap(){
   if(!window.L){pm('Kartenbibliothek nicht geladen (keine Verbindung?). Koordinaten werden trotzdem gespeichert.');return}
   if(lmap){lmap.remove();lmap=null}
@@ -1124,9 +1187,11 @@ function buildMap(){
     const b=[[-plan.h,0],[0,plan.w]];ovl=L.imageOverlay(planUrl,b).addTo(lmap);lmap.fitBounds(b);
   }else{
     lmap=L.map('map',{zoomControl:true});
-    const src={sat:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Luftbild © Esri, Maxar, Earthstar Geographics'],osm:['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap-Mitwirkende']}[$('base').value];
-    base=L.tileLayer(src[0],{maxZoom:19,attribution:src[1]}).addTo(lmap);
-    const g=cur?.geo||ps().find(s=>s.geo)?.geo;lmap.setView(g?[g.lat,g.lon]:[51.2,10.4],g?18:6);
+    setBase();
+    const g=cur?.geo||ps().find(s=>s.geo)?.geo;
+    if(mapView)lmap.setView(mapView.c,mapView.z);else lmap.setView(g?[g.lat,g.lon]:[51.2,10.4],g?18:6);
+    lmap.on('moveend',()=>{if(!plan&&lmap)mapView={c:lmap.getCenter(),z:lmap.getZoom()}});
+    if(!g&&!mapView)locate(true); // ohne Sondierpunkte gleich zum eigenen Standort springen
     if(window.claude?.use)pm('In der Claude-Ansicht werden keine Online-Karten geladen. Drohnenbild funktioniert, Karte über GitHub Pages.');
   }
   mlg=L.layerGroup().addTo(lmap);
@@ -1138,36 +1203,81 @@ function drawMarkers(){
   if(!lmap||!mlg)return;mlg.clearLayers();
   const pts=[];
   ps().forEach(s=>{
-    if(!s.geo)return;let ll;
-    if(plan){if(!plan.aff)return;let E=s.geo.E,N=s.geo.N;if(s.geo.zone!==plan.zone){const u=utm(s.geo.lat,s.geo.lon,plan.zone);E=u.E;N=u.N}const p=toP(E,N);ll=[-p.v,p.u]}
-    else ll=[s.geo.lat,s.geo.lon];
+    const ll=posLL(s);if(!ll)return;
     const on=cur&&s.id===cur.id;
-    L.circleMarker(ll,{radius:on?10:7,color:'#fff',weight:2,fillColor:on?'#ff4f00':'#0d0e10',fillOpacity:1}).bindTooltip(esc('Nr. '+(s.head.nr||'?')),{permanent:true,direction:'right',offset:[8,0],className:'nr'}).addTo(mlg);
+    L.marker(ll,{draggable:true,icon:L.divIcon({className:'',html:`<div class="sm-pin${on?' on':''}"></div>`,iconSize:on?[26,26]:[22,22],iconAnchor:on?[13,13]:[11,11]}),zIndexOffset:on?1000:0})
+      .bindTooltip(esc('Nr. '+(s.head.nr||'?')),{permanent:true,direction:'right',offset:[12,0],className:'nr'})
+      .on('click',()=>{if(cur?.id!==s.id)select(s.id);renderPlace()})
+      .on('dragend',e=>{placeAt(s,e.target.getLatLng());if(cur?.id!==s.id)select(s.id);pm(`Nr. ${s.head.nr} verschoben.`)})
+      .addTo(mlg);
     pts.push(ll);
   });
+  if(meLL){const m=meLL;let ll=null;if(!plan)ll=[m.lat,m.lon];else if(plan.aff){const u=utm(m.lat,m.lon,plan.zone),p=toP(u.E,u.N);ll=[-p.v,p.u]}
+    if(ll){L.circle(ll,{radius:plan?m.acc/Math.hypot(plan.aff.a,plan.aff.d):m.acc,color:'#2a7bd4',weight:1,fillOpacity:.1}).addTo(mlg);L.marker(ll,{interactive:false,icon:L.divIcon({className:'',html:'<div class="me-dot"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(mlg)}}
+  renderPlace();
   allRefs().forEach(r=>{let ll;if(plan){if(!plan.aff)return;const u=r.zone===plan.zone?r:utm(r.lat,r.lon,plan.zone),p=toP(u.E,u.N);ll=[-p.v,p.u]}else ll=[r.lat,r.lon];L.marker(ll,{icon:L.divIcon({className:'refm',html:'',iconSize:[14,14]})}).bindTooltip(esc(r.name),{direction:'top'}).addTo(mlg)});
   if(plan?.pp)plan.pp.forEach((p,i)=>{if(p)L.circleMarker([-p.v,p.u],{radius:6,color:'#2a7bd4',weight:3,fill:false}).bindTooltip('P'+(i+1),{direction:'top'}).addTo(mlg)});
 }
-function setMode(m){mode=mode===m?null:m;['pp1','pp2','setPos'].forEach(id=>$(id).classList.toggle('act',mode===id));
-  if(mode==='setPos')pm(plan?'Tippe im Drohnenbild auf den Sondierpunkt.':'Tippe in der Karte auf den Sondierpunkt (provisorisch).');
+// Position einer Sondierung im aktuellen Plan (Drohnenbild-Pixel oder Karte)
+function posLL(s){
+  if(plan){if(s.pix)return [-s.pix.v,s.pix.u];if(!s.geo||!plan.aff)return null;const u=s.geo.zone===plan.zone?s.geo:utm(s.geo.lat,s.geo.lon,plan.zone),p=toP(u.E,u.N);return [-p.v,p.u]}
+  return s.geo?[s.geo.lat,s.geo.lon]:null;
+}
+function save1(s){s.upd=Date.now();if(proj)proj.upd=s.upd;saveLocal();push(s)}
+function placeAt(s,ll){
+  if(plan){
+    s.pix={u:ll.lng,v:-ll.lat};
+    if(plan.aff){const w=toW(s.pix.u,s.pix.v),g=utmInv(w.E,w.N,plan.zone);setGeo(s,{E:w.E,N:w.N,zone:plan.zone,lat:g.lat,lon:g.lon,src:'im Drohnenbild angetippt'})}
+    else{if(s.geo&&!/angetippt|Karte/.test(s.geo.src||''))s.gps=s.gps||s.geo;s.head.crs='im Drohnenbild angetippt (Bild noch ohne Koordinaten, Passpunkte fehlen)'}
+  }else{delete s.pix;const u=utm(ll.lat,ll.lng);if(s.geo&&/GPS|gemittelt/.test(s.geo.src||''))s.gps=s.gps||s.geo;setGeo(s,{E:u.E,N:u.N,zone:u.zone,lat:ll.lat,lon:ll.lng,src:'in Online-Karte angetippt, provisorisch'})}
+  save1(s);if(s===cur)renderHead();drawMarkers();
+}
+// Nach dem Verorten des Bildes: angetippte Bildpunkte in Koordinaten umrechnen
+function regeo(){if(!plan?.aff)return;ps().forEach(s=>{if(!s.pix)return;const w=toW(s.pix.u,s.pix.v),g=utmInv(w.E,w.N,plan.zone);setGeo(s,{E:w.E,N:w.N,zone:plan.zone,lat:g.lat,lon:g.lon,src:'im Drohnenbild angetippt'});save1(s)})}
+function renderPlace(){
+  const el=$('placeList');if(!el)return;const L=ps();
+  el.innerHTML=L.length?L.map(s=>`<button data-pl="${esc(s.id)}" class="${cur?.id===s.id?'on ':''}${posLL(s)?'ok':''}">Nr. ${esc(s.head.nr||'?')}${s.planned&&!s.blows.length?' (geplant)':''}</button>`).join(''):'<span class="hint">Noch keine Sondierung. Mit „+ Neuer Punkt“ geplante Punkte setzen.</span>';
+  $('placeDel').disabled=!(cur&&(cur.pix||cur.geo));
+}
+function nextPlace(){}
+$('placeList').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(!b)return;select(b.dataset.pl);mode=null;setMode('setPos');renderPlace()});
+$('placeDel').onclick=async()=>{
+  if(!cur)return;
+  if(cur.pix){delete cur.pix;if(cur.geo&&/angetippt/.test(cur.geo.src||'')){cur.gps?setGeo(cur,cur.gps):(delete cur.geo,cur.head.x='',cur.head.y='',cur.head.crs='')}save1(cur);renderHead();drawMarkers();pm(`Position von Nr. ${cur.head.nr} gelöscht${cur.geo?', GPS-Position wieder aktiv':''}.`);return}
+  if(cur.geo){if(!await ask(`Position von Nr. ${cur.head.nr} löschen (${cur.geo.src||'Koordinate'})?`))return;if(cur.gps&&cur.gps!==cur.geo&&/angetippt/.test(cur.geo.src||''))setGeo(cur,cur.gps);else{delete cur.geo;delete cur.gps;cur.head.x='';cur.head.y='';cur.head.crs=''}save1(cur);renderHead();drawMarkers();pm('Position gelöscht.')}
+};
+// Eigener Standort: Karte dorthin, damit das Luftbild nicht gesucht werden muss
+function locate(quiet){
+  if(!navigator.geolocation){if(!quiet)pm('Kein GPS in diesem Browser.');return}
+  if(!quiet)pm('Standort wird bestimmt …');
+  navigator.geolocation.getCurrentPosition(p=>{
+    meLL={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};
+    if(!lmap)return;
+    if(!plan){lmap.setView([meLL.lat,meLL.lon],Math.max(lmap.getZoom(),18));if(!quiet)pm(`Eigener Standort ±${Math.round(meLL.acc)} m (blauer Punkt).`)}
+    else if(plan.aff){const u=utm(meLL.lat,meLL.lon,plan.zone),q=toP(u.E,u.N);if(q.u<0||q.v<0||q.u>plan.w||q.v>plan.h)pm('Dein Standort liegt außerhalb des Drohnenbilds.');else{lmap.panTo([-q.v,q.u]);pm(`Eigener Standort ±${Math.round(meLL.acc)} m (blauer Punkt).`)}}
+    else if(!quiet)pm('Drohnenbild ist noch nicht verortet: Standort erst nach Worlddatei oder zwei Passpunkten anzeigbar.');
+    drawMarkers();
+  },e=>{if(!quiet)pm('Standort nicht verfügbar: '+(e.code===1?'Zugriff abgelehnt (Einstellungen › Datenschutz › Ortungsdienste).':e.message))},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+}
+function setMode(m){mode=mode===m?null:m;['pp1','pp2','placeNew'].forEach(id=>$(id).classList.toggle('act',mode===id));renderPlace();
+  if(mode==='setPos')pm(cur?`Tippe im ${plan?'Drohnenbild':'Plan'} auf die Stelle von Nr. ${cur.head.nr}.`:'Erst eine Sondierung wählen.');
+  else if(mode==='placeNew')pm('Tippe auf die Stelle der neuen, geplanten Sondierung.');
   else if(mode)pm(`Tippe im Bild auf Passpunkt ${mode==='pp1'?1:2}, z. B. Schachtdeckel, Gebäudeecke, Messmarke.`);
   else plan?planInfo():pm('');
 }
 function mapClick(e){
   if(!mode)return;const m=mode;setMode(null);
-  if(m==='setPos'){
-    if(!cur)return;
-    if(plan){if(!plan.aff){pm('Bild ist noch nicht verortet.');return}const w=toW(e.latlng.lng,-e.latlng.lat),g=utmInv(w.E,w.N,plan.zone);setGeo(cur,{E:w.E,N:w.N,zone:plan.zone,lat:g.lat,lon:g.lon,src:'aus Drohnenbild'})}
-    else{const u=utm(e.latlng.lat,e.latlng.lng);setGeo(cur,{E:u.E,N:u.N,zone:u.zone,lat:e.latlng.lat,lon:e.latlng.lng,src:'aus Online-Karte, provisorisch'})}
-    renderHead();touch();render();pm('Sondierpunkt gesetzt: '+cur.head.crs);return;
-  }
+  if(m==='setPos'){if(!cur)return;placeAt(cur,e.latlng);renderHead();render();pm(`Nr. ${cur.head.nr} verortet: ${cur.head.crs}`);nextPlace();return}
+  if(m==='placeNew'){if(!proj)return;endFlow();const s=mk();s.planned=true;all.unshift(s);cur=s;placeAt(s,e.latlng);select(s.id);pm(`Geplante Sondierung Nr. ${s.head.nr} gesetzt. Starten im Reiter Messung.`);return}
+  if(!plan)return;
   ppIdx=m==='pp1'?0:1;ppPix={u:e.latlng.lng,v:-e.latlng.lat};
   const o=plan.pp?.[ppIdx];$('ppT').textContent='Passpunkt '+(ppIdx+1);
   $('ppE').value=o?Math.round(o.E*100)/100:'';$('ppN').value=o?Math.round(o.N*100)/100:'';$('ppZ').value=plan.zone||32;
   const rs=allRefs();$('ppR').innerHTML='<option value="">– manuell oder GPS hier –</option>'+rs.map((r,i)=>`<option value="${i}">${esc(r.name)} (Nr. ${esc(r.nr||'?')}, ±${fmt(r.sd,1)} m)</option>`).join('');$('ppR').parentElement.style.display=rs.length?'':'none';$('ppR').onchange=()=>{const r=rs[$('ppR').value];if(r){$('ppE').value=Math.round(r.E*100)/100;$('ppN').value=Math.round(r.N*100)/100;$('ppZ').value=r.zone}};
   $('ppBox').classList.add('on');$('ppE').focus();
 }
-$('pp1').onclick=()=>setMode('pp1');$('pp2').onclick=()=>setMode('pp2');$('setPos').onclick=()=>setMode('setPos');
+$('pp1').onclick=()=>setMode('pp1');$('pp2').onclick=()=>setMode('pp2');$('locMe').onclick=()=>locate(false);
+$('placeNew').onclick=()=>setMode('placeNew');
 $('ppX').onclick=()=>$('ppBox').classList.remove('on');
 $('ppG').onclick=()=>{
   if(!navigator.geolocation){pm('GPS nicht verfügbar.');return}
@@ -1181,6 +1291,7 @@ $('ppS').onclick=async()=>{
   if(plan.pp[0]&&plan.pp[1]){plan.aff=fromTwo(plan.pp[0],plan.pp[1]);plan.src='2 Passpunkte'}
   $('ppBox').classList.remove('on');
   try{await kv(planKey(),plan)}catch(e){pm('Speichern des Lageplans nicht möglich.')}
+  regeo();
   planInfo();drawMarkers();
 };
 $('planF').onchange=async e=>{
@@ -1192,6 +1303,7 @@ $('planF').onchange=async e=>{
     cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
     const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));
     plan={blob,w:cv.width,h:cv.height,k,ow:bm.width,name:f.name,zone:cur?.geo?.zone||32,aff:null,pp:[]};
+    ps().forEach(s=>{if(s.pix){delete s.pix;s.upd=Date.now();push(s)}});saveLocal();mapView=null;
     if(planUrl)URL.revokeObjectURL(planUrl);planUrl=URL.createObjectURL(blob);
     try{await kv(planKey(),plan)}catch(x){pm('Bild nur für diese Sitzung geladen, Speichern nicht möglich.')}
     buildMap();
@@ -1207,14 +1319,15 @@ $('wldF').onchange=async e=>{
   if(cur?.geo?.zone)plan.zone=cur.geo.zone;
   if(plan.aff.c<100000||plan.aff.c>900000)pm('Achtung: Worlddatei scheint nicht in UTM-Metern zu sein (Rechtswert ohne Zonenvorsatz erwartet).');
   try{await kv(planKey(),plan)}catch(x){}
-  planInfo();drawMarkers();
+  regeo();planInfo();drawMarkers();
 };
 $('planDel').onclick=async()=>{
   if(!await ask('Drohnenbild und Verortung entfernen? Die Koordinaten der Sondierungen bleiben erhalten.'))return;
+  ps().forEach(s=>{if(s.pix){delete s.pix;s.upd=Date.now();push(s)}});saveLocal();
   plan=null;if(planUrl)URL.revokeObjectURL(planUrl);planUrl=null;try{await kv(planKey(),null)}catch(e){}
   buildMap();
 };
-$('base').onchange=buildMap;
+$('base').onchange=()=>{if(lmap&&!plan)setBase();else buildMap()}; // gleiche Stelle und Zoomstufe behalten
 async function initPlan(){
   plan=null;if(planUrl){URL.revokeObjectURL(planUrl);planUrl=null}
   try{let p=await kv(planKey());
@@ -1229,6 +1342,7 @@ const mkP=()=>({id:'P'+Date.now(),kind:'proj',upd:Date.now(),head:{datum:today()
 // Ältere Daten ohne Projekt: nach dem damals eingetragenen Projektnamen gruppieren
 function migrate(){
   all.forEach(s=>{
+    if(s.head?.neigung&&!s.incl){const v=num(s.head.neigung);if(!isNaN(v))s.incl=[{depth:num(s.head.start)||0,pct:v,t:s.blows?.[0]||Date.now(),src:'übernommen'}];delete s.head.neigung}
     if(s.pid&&projs.some(p=>p.id===s.pid))return;
     const h=s.head||{},name=h.projekt||'Projekt ohne Namen';
     let p=projs.find(p=>p.legacy===name);
@@ -1330,6 +1444,103 @@ $('csvAll').onclick=async()=>{
   const txt='﻿'+L.map(s=>csv(s,false)).join('\r\n\r\n'),fn=`DPL_${pslug()}_alle_${today()}.csv`;
   if(await saveFile(fn,new Blob([txt],{type:'text/csv;charset=utf-8'})))msg('CSV aller Sondierungen gespeichert.');else msg('Download hier nicht möglich.');
 };
+
+// ---------- PDF-Bericht (über Drucken → Als PDF sichern) ----------
+const blobURL=async id=>{const b=await getPh(id).catch(()=>null);return b?URL.createObjectURL(b):null};
+async function photoHTML(list,owner){
+  let h='';for(const [i,p] of (list||[]).entries()){const u=await blobURL(p.id);if(!u)continue;h+=`<figure><img src="${u}" alt=""><figcaption>${esc(p.tag||'Foto')}${p.depth!=null?' · '+fmt(p.depth)+' m':''}${p.note?' · '+esc(p.note):''}<br><span>${esc(phName(p,i,owner))}</span></figcaption></figure>`}
+  return h?`<div class="rgal">${h}</div>`:'<p class="rm">Keine Fotos.</p>';
+}
+const kvTable=(rows)=>`<table class="rkv">${rows.filter(r=>r[1]!==''&&r[1]!=null).map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
+async function buildReport(list){
+  const P=proj,ph=P.head,d=new Date().toLocaleDateString('de-DE');
+  let h=`<header><div><small>Leichte Rammsondierung DPL · DIN EN ISO 22476-2</small><h1>${esc(ph.name||'Projekt')}</h1></div><small>Bericht vom ${d}</small></header>`;
+  h+=`<h2>Projektdaten</h2>`+kvTable(PHEAD.map(([k,l])=>[l,P.head[k]||'']));
+  if(list.length>1){renderOverview();h+=`<h2>Ergebnisübersicht</h2><p class="rm">N10 je 10 cm über der Tiefe, gleicher Maßstab. Rot: N10 &gt; 50 (über Bereich), blau gestrichelt: Grundwasser.</p><div class="rov">${$('ov').innerHTML.replace(/<button/g,'<div').replace(/<\/button>/g,'</div>')}</div>`}
+  if(plan&&planUrl){
+    let pts='';list.forEach(s=>{const ll=posLL(s);if(!ll)return;const u=ll[1],v=-ll[0],r=Math.max(plan.w,plan.h)/120;pts+=`<circle cx="${u}" cy="${v}" r="${r}" fill="#ff4f00" stroke="#fff" stroke-width="${r/3}"/><text x="${u+r*1.6}" y="${v+r*0.6}" font-size="${r*2.4}" font-weight="700" fill="#fff" stroke="#000" stroke-width="${r/5}" paint-order="stroke">${esc(s.head.nr||'?')}</text>`});
+    h+=`<h2>Lageplan</h2><svg class="rplan" viewBox="0 0 ${plan.w} ${plan.h}"><image href="${planUrl}" width="${plan.w}" height="${plan.h}"/>${pts}</svg><p class="rm">${esc($('planMsg').textContent)}</p>`;
+  }
+  if((P.photos||[]).length)h+=`<h2>Übersichtsfotos</h2>`+await photoHTML(P.photos,P);
+  for(const s of list){
+    const c=calc(s),mx=Math.max(0,...c.iv.map(v=>v.n));
+    h+=`<section class="rs"><h2>Sondierung Nr. ${esc(s.head.nr||'?')}</h2>`;
+    h+=kvTable([...HEAD.filter(([k])=>k!=='nr').map(([k,l])=>[l,s.head[k]||'']),['Endtiefe',fmt(c.depth)+' m'],['Schläge gesamt',String(s.blows.length)],['max. N10',String(mx)],['Status',s.done?'abgeschlossen':'nicht abgeschlossen']]);
+    h+=`<h3>Rammdiagramm</h3><svg class="rch" viewBox="0 0 700 560">${chartSVG(s,700,560)}</svg>`;
+    h+=`<h3>Messprotokoll</h3><table class="rt"><thead><tr><th>Tiefe bis m</th><th>N10</th><th>Dauer s</th><th>Schläge/min</th><th>Drehmoment N·m</th><th>Neigung %</th><th>Hinweis</th></tr></thead><tbody>${protoRows(s,false)}</tbody></table>`;
+    h+=`<p class="rm">„unter Bereich“: N10 &lt; 3, „über Bereich“: N10 &gt; 50, empfohlener Auswertebereich der DPL nach DIN EN ISO 22476-2. Schläge/min Soll 15–30.</p>`;
+    const ex=[];
+    (s.incl||[]).forEach(q=>ex.push(`Neigung ${fmt(q.pct,1)} % bei ${fmt(q.depth)} m (${esc(q.src||'')})`));
+    (s.pz||[]).forEach(p=>ex.push(`Pause bei ${fmt(p.depth)} m, ${Math.round(((p.to||p.from)-p.from)/60000)} min${p.why?' ('+esc(p.why)+')':''}`));
+    (s.rot||[]).forEach(r=>ex.push(`Gestänge gedreht bei ${fmt(r.depth)} m${r.tq!=null&&r.tq!==''?', '+esc(r.tq)+' N·m':''}`));
+    if(ex.length)h+=`<h3>Ereignisse</h3><ul class="rm">${ex.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+    h+=`<h3>Fotos</h3>`+await photoHTML(s.photos,s)+`</section>`;
+  }
+  return h;
+}
+async function printReport(list,label){
+  if(!proj||!list.length){msg('Keine Sondierung für den Bericht.');return}
+  msg('Bericht wird erstellt …');
+  let r=$('report');if(!r){r=document.createElement('div');r.id='report';document.body.appendChild(r)}
+  r.innerHTML=await buildReport(list);
+  await Promise.all([...r.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):null));
+  const t=document.title;document.title=`DPL_${pslug()}_${label}_${today()}`;
+  const done=()=>{document.title=t;r.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));r.innerHTML='';removeEventListener('afterprint',done)};
+  addEventListener('afterprint',done);
+  try{window.print();msg('Im Druckdialog „Als PDF sichern“ wählen (iPhone: Teilen › Drucken, dann mit zwei Fingern auf die Vorschau aufziehen › Teilen › In Dateien sichern).')}
+  catch(e){done();msg('Drucken ist hier nicht möglich. Bitte die App über GitHub Pages im Browser öffnen.')}
+  if(window.claude?.use)msg('In der Claude-Ansicht ist Drucken meist gesperrt. Für das PDF die App über GitHub Pages öffnen.');
+}
+$('pdfAll').onclick=()=>printReport(ps(),'Bericht');
+$('pdf').onclick=()=>cur&&printReport([cur],'Nr'+(cur.head.nr||''));
+
+// ---------- Projekt sichern und übertragen (eine JSON-Datei mit Fotos und Drohnenbild) ----------
+const b2d=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+const d2b=d=>{const [m,x]=d.split(','),t=(m.match(/data:([^;]+)/)||[])[1]||'application/octet-stream',s=atob(x),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:t})};
+async function exportProj(){
+  if(!proj)return;const L=ps(),photos={};let n=0;
+  for(const p of [...(proj.photos||[]),...L.flatMap(s=>s.photos||[])]){const b=await getPh(p.id).catch(()=>null);if(b){photos[p.id]=await b2d(b);n++}}
+  let pl=null;if(plan?.blob){const {blob,...meta}=plan;pl={...meta,img:await b2d(blob)}}
+  const data={format:'dpl-projekt',v:1,exported:new Date().toISOString(),proj,snds:L,photos,plan:pl};
+  const ok=await saveFile(`DPL_${pslug()}_Projekt_${today()}.json`,new Blob([JSON.stringify(data)],{type:'application/json'}));
+  const t=ok?`Projekt gesichert: ${L.length} Sondierungen, ${n} Fotos${pl?', Drohnenbild':''}. Datei in „Dateien“/OneDrive ablegen; auf einem anderen Gerät über „Projekt importieren“ öffnen.`:'Speichern hier nicht möglich.';
+  msg(t);$('pMsg').textContent=t;
+}
+$('expP').onclick=exportProj;$('expP2').onclick=exportProj;
+$('impF').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;const sm=t=>$('impMsg').textContent=t;
+  try{
+    const d=JSON.parse(await f.text());
+    if(d.format!=='dpl-projekt'||!d.proj?.id){sm('Keine DPL-Projektdatei.');return}
+    const ex=projs.find(p=>p.id===d.proj.id);
+    if(ex&&!await ask(`Projekt „${ex.head.name||'ohne Namen'}“ ist schon auf diesem Gerät. Durch die Datei ersetzen?`))return;
+    sm('Wird importiert …');
+    if(ex){const old=all.filter(s=>s.pid===ex.id).map(s=>s.id);all=all.filter(s=>s.pid!==ex.id);projs=projs.filter(p=>p.id!==ex.id);old.forEach(id=>{})}
+    for(const [id,u] of Object.entries(d.photos||{}))try{await kv('ph:'+id,d2b(u))}catch(x){memPh[id]=d2b(u)}
+    if(d.plan?.img){const {img,...meta}=d.plan;try{await kv('plan:'+d.proj.id,{...meta,blob:d2b(img)})}catch(x){}}
+    projs.push({...d.proj,upd:Date.now()});(d.snds||[]).forEach(s=>all.push({...s,pid:d.proj.id}));
+    saveLocal();push(d.proj);(d.snds||[]).forEach(s=>push(s));renderStart();
+    sm(`Importiert: „${d.proj.head?.name||'Projekt'}“ mit ${(d.snds||[]).length} Sondierungen und ${Object.keys(d.photos||{}).length} Fotos.`);
+  }catch(x){sm('Datei konnte nicht gelesen werden: '+x.message)}
+};
+
+// ---------- Ton testen: mögliche Ursachen anzeigen ----------
+function beepHelp(){
+  const st=ac?ac.state:'nicht gestartet',ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const L=[];
+  if(st!=='running')L.push(`Audio ist nicht freigegeben (Zustand: ${st}). Den Knopf noch einmal antippen; der Browser erlaubt Ton erst nach einer Berührung.`);
+  if(window.claude?.use)L.push('In der Claude-Ansicht kann Ton gesperrt sein. Die App über GitHub Pages öffnen.');
+  if(ios){
+    L.push(navigator.audioSession?'Lautlos-Schalter: sollte hier nicht stören (iOS 17 oder neuer). Falls doch, den Schalter auf Ton stellen.':'Lautlos-Schalter am iPhone (Seite links) auf Ton stellen. Ältere iOS-Versionen spielen im Browser bei lautlos keinen Ton ab.');
+    L.push('Medienlautstärke mit den Lautstärketasten erhöhen, während die App offen ist (nicht nur der Klingelton).');
+  }else L.push('Medienlautstärke des Geräts erhöhen und prüfen, ob der Browser-Tab stumm geschaltet ist.');
+  L.push('Bluetooth-Kopfhörer oder -Lautsprecher verbunden? Dann kommt der Ton dort an.');
+  L.push('Bei gesperrtem Bildschirm oder im Hintergrund pausiert der Browser den Takt. Display anlassen (Einstellungen › Anzeige › Automatische Sperre).');
+  L.push('Stromsparmodus kann Ton und Zeitgeber drosseln.');
+  L.push('Hilft nichts: App einmal ganz schließen und neu öffnen. Die Vibration (Android) läuft unabhängig vom Ton.');
+  $('beepHelp').innerHTML=`<strong>Kein Ton gehört? Mögliche Ursachen</strong><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul><button id="beepHx">Schließen</button>`;
+  $('beepHelp').classList.add('on');$('beepHx').onclick=()=>$('beepHelp').classList.remove('on');
+}
 
 // boot: immer mit dem Startbildschirm beginnen, nichts startet von selbst
 all=loadLocal();projs=loadProjs();migrate();saveLocal();
