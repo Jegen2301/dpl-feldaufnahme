@@ -480,7 +480,7 @@ $('demo').onclick=()=>{
 };
 $('del').onclick=async()=>{
   if(!cur||!await ask(`Sondierung Nr. ${cur.head.nr||''} endgültig löschen?`))return;
-  const id=cur.id;all=all.filter(s=>s.id!==id);saveLocal();
+  const id=cur.id;(cur.photos||[]).forEach(p=>kv("ph:"+p.id,null).catch(()=>{}));all=all.filter(s=>s.id!==id);saveLocal();
   if(db&&uid)try{await db.doc('data/users/'+uid+'/'+id).delete()}catch(e){}
   select(all[0]?.id);
 };
